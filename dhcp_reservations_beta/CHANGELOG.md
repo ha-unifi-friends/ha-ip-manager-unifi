@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.53.3
+
+- **Connection type:** an offline client whose uplink UniFi no longer knows was shown as *Wired* or *WiFi* from an old record (e.g. an iPhone as *Wired*). It is now *Unknown* – like the «–» in UniFi – with its own filter.
+
 ## 1.53.2
 
 - Device details: *Locked to AP* showed «Nein» in every language – now «No», translated.

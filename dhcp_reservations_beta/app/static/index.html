@@ -104,7 +104,7 @@ td:first-child,th:first-child{padding-left:max(16px,env(safe-area-inset-left))}
 .mono{font-family:var(--mono);font-size:12.5px}
 .muted{color:var(--muted)}
 .ctype{display:inline-flex;align-items:center;gap:6px}
-.ctype.teleport{color:var(--info)}
+.ctype.teleport{color:var(--info)}.ctype.unknown{color:var(--muted)}
 .ctype.lockap{color:var(--accent)}
 .resip{font-family:var(--mono);font-size:12.5px;font-weight:600}
 .resip.mism{color:var(--warn)}
@@ -1615,6 +1615,7 @@ const ICON = {
   wired: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="13" rx="1.5"/><path d="M9 17v3h6v-3M9 8v3M12 8v3M15 8v3"/></svg>',
   teleport: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>',
 };
+ICON.unknown = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>'; // offline, connection no longer known
 const devIcon = c => ICON[c.is_device ? c.device_kind : c.conn] || ICON.device;
 // Device picture from Ubiquiti's fingerprint catalogue (same source as the UniFi UI); falls back to the SVG icon offline.
 const iconHtml = (c, big) => {
@@ -1623,7 +1624,7 @@ const iconHtml = (c, big) => {
   return `<img src="https://static.ubnt.com/fingerprint/0/${encodeURIComponent(c.icon_id)}_257x257.png" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.nextElementSibling.hidden=false;this.remove()"><span hidden>${svg}</span>`;
 };
 const KIND_LABEL = { ap: "Access point", switch: "Switch", gateway: "Gateway", device: "UniFi device" };
-const CONN_LABEL = { wifi: "WiFi", wired: "Wired", teleport: "Teleport" };
+const CONN_LABEL = { wifi: "WiFi", wired: "Wired", teleport: "Teleport", unknown: "Unknown" };
 const state = { clients: [], networks: [], netById: {}, aps: [], sort: { key: "name", dir: 1 }, hiddenCols: [], colOrder: [], colFilters: {}, facets: {}, q: "", sel: null, mode: null, fetchedAt: 0, loading: false };
 
 // ---------- helpers ----------
@@ -1642,7 +1643,7 @@ const isoDateTime = ts => { const d = new Date(ts * 1000); return `${isoDate(ts)
 const rel = ts => { if (!ts) return "Never"; const d = Date.now() / 1000 - ts; if (d < 120) return "just now"; if (d < 3600) return Math.round(d / 60) + " min ago"; if (d < 86400) return Math.round(d / 3600) + " h ago"; return isoDate(ts); };
 const APP_VER = /^[0-9]/.test("__ADDON_VERSION__") ? "__ADDON_VERSION__" : "";
 const store = { get(k, d) { try { const v = localStorage.getItem("dhcpres." + k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem("dhcpres." + k, JSON.stringify(v)); } catch {} } };
-const connText = c => c.conn === "teleport" ? "Teleport" : c.conn === "wired" ? (c.uplink ? c.uplink + (c.port ? " Port " + c.port : "") : "Wired") : (c.uplink || "WiFi");
+const connText = c => c.conn === "unknown" ? "–" : c.conn === "teleport" ? "Teleport" : c.conn === "wired" ? (c.uplink ? c.uplink + (c.port ? " Port " + c.port : "") : "Wired") : (c.uplink || "WiFi");
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600); }
 async function api(path, body) {
   const res = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
@@ -1742,7 +1743,7 @@ function computeWarnings() {
 const FACETS = [
   { id: "status", title: "Status", get: c => c.online ? "on" : "off", opts: () => [["on", "Online"], ["off", "Offline"]] },
   { id: "kind", title: "Type", get: c => c.is_device ? "dev" : "client", opts: () => [["client", "Clients"], ["dev", "UniFi devices"]] },
-  { id: "conn", title: "Connection", get: c => c.conn, opts: () => [["wifi", "WiFi"], ["wired", "Wired"], ["teleport", "Teleport"]] },
+  { id: "conn", title: "Connection", get: c => c.conn, opts: () => [["wifi", "WiFi"], ["wired", "Wired"], ["teleport", "Teleport"], ...(state.clients.some(c => c.conn === "unknown") ? [["unknown", "Unknown"]] : [])] },
   { id: "res", title: "Reservation", get: c => c.use_fixedip ? "yes" : "no", opts: () => [["yes", "With fixed IP"], ["no", "Without fixed IP"]] },
   { id: "hint", title: "Issues", multi: c => [c._serious ? "problem" : "", ...c._warn.map(w => w[1] === "Random MAC" ? "random" : w[1] === "In DHCP pool" ? "pool" : w[1].startsWith("Expected in ") ? "wrongnet" : w[1].startsWith("Duplicate") ? "dup" : /^(Telnet|FTP) open$/.test(w[1]) ? "insecure" : ""), c._ipMismatch ? "mismatch" : "", c._vnoMiss ? "vno" : ""].filter(Boolean),
     opts: () => [["problem", "Problems"], ["pool", "In DHCP pool"], ["mismatch", "IP is not Fixed IP"], ["vno", "Not in override VLAN"], ["random", "Random MAC"], ["dup", "Duplicates (IP / name / DNS)"], ["wrongnet", "Wrong network (rules)"], ["insecure", "Insecure ports (Telnet / FTP)"]] },
@@ -1833,7 +1834,7 @@ const COLS = [
     td: c => inlineOn(c) ? `<input class="ie mono" data-f="ip" data-k="${esc(keyOf(c))}" value="${esc(c.use_fixedip ? c.fixed_ip : "")}" placeholder="${esc(c.ip && !c.use_fixedip ? c.ip : "none")}" inputmode="decimal" aria-label="Fixed IP of ${esc(c.mac)}">` : c.use_fixedip ? `<span class="resip${c._ipMismatch ? " mism" : ""}"${c._ipMismatch ? ` title="${esc(`The device ${c.online ? "uses" : "last used"} ${c.ip}, not its fixed IP – it gets the fixed IP when it renews its lease (Reconnect helps for Wi-Fi)`)}"` : ""}>${esc(c.fixed_ip)}</span>` : `<span class="muted">-</span>` },
   { key: "mac", label: "MAC address", val: c => c.mac, td: c => `<span class="mono">${esc(c.mac || "–")}</span>` },
   { key: "oui", label: "Vendor", val: c => (c.oui || "").toLowerCase(), td: c => esc(c.oui) + (c.oui_src ? ` <span class="muted" title="Looked up via macvendors.com – UniFi does not know this vendor">(lookup)</span>` : "") },
-  { key: "conn", label: "Connection type", filter: "select", opts: [["", "All"], ["wifi", "WiFi"], ["wired", "Wired"], ["teleport", "Teleport"]], val: c => c.conn, fval: c => c.conn,
+  { key: "conn", label: "Connection type", filter: "select", opts: [["", "All"], ["wifi", "WiFi"], ["wired", "Wired"], ["teleport", "Teleport"], ["unknown", "Unknown"]], val: c => c.conn, fval: c => c.conn,
     td: c => `<span class="ctype ${c.conn}">${ICON[c.conn]}${CONN_LABEL[c.conn]}</span>` },
   { key: "uplink", label: "Connection", val: c => connText(c).toLowerCase(), fval: c => connText(c), td: c => esc(connText(c)) },
   { key: "fixed_ap_mac", label: "Locked to AP", val: c => c.fixed_ap_enabled ? apName(c.fixed_ap_mac).toLowerCase() : "~", fval: c => c.fixed_ap_enabled ? apName(c.fixed_ap_mac) : "",
