@@ -186,5 +186,9 @@ const lang = 'en';
   await pg.keyboard.press('Escape'); await W(300);
   // 7 Firewall zone matrix
   await pg.click('#dClose'); await W(300); await pg.click('[data-vw="fw"]'); await W(1500); await shot('firewall');
+  // 8 Overview: the table, everything marked as seen, no panel open
+  await pg.click('[data-vw="clients"]'); await W(800); await pg.click('[data-rt="list"]'); await W(600);
+  if (await pg.$('#chgSeen')) { await pg.click('#chgSeen'); await W(400); }
+  await pg.$eval('.tablewrap', e => { e.scrollTop = 0; }); await shot('overview');
   await b.close();
 })();
