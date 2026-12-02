@@ -1531,5 +1531,7 @@
  "The selected WiFi client is disconnected for a moment.": "El cliente Wi-Fi seleccionado se desconecta brevemente.",
  "The virtual network override of the selected client is switched off.": "El forzado de red del cliente seleccionado se desactiva.",
  "The fixed IP is removed. Name and note are kept; the device gets an address from the DHCP pool again.": "Se quita la IP fija. El nombre y la nota se conservan; el dispositivo vuelve a recibir una dirección del pool DHCP.",
- "No": "No"
+ "No": "No",
+ "Network no longer exists": "La red ya no existe",
+ "Unused reservation": "Reserva sin uso"
 }
