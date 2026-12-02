@@ -1707,9 +1707,11 @@ function computeWarnings() {
     // the device's current (or last known) address is not its fixed IP – e.g. it has not renewed its lease yet
     c._ipMismatch = !!(c.use_fixedip && c.fixed_ip && c.ip && c.ip !== c.fixed_ip);
     const w = [];
-    c._resNet = c.use_fixedip ? (c.fixed_network_id || state.networks.find(x => inSubnet(c.fixed_ip, x.subnet))?.id || "") : "";
+    // a stored network id that no longer exists (network deleted or recreated) does not count – the subnet decides then
+    c._resNet = c.use_fixedip ? ((net(c.fixed_network_id) && c.fixed_network_id) || state.networks.find(x => inSubnet(c.fixed_ip, x.subnet))?.id || "") : "";
     if (c.use_fixedip) {
       const n = net(c.fixed_network_id);
+      if (c.fixed_network_id && !n) w.push(["bad", "Network no longer exists"]);
       if (!c.fixed_ip) w.push(["bad", "IP missing"]);
       else if (n && n.subnet && !inSubnet(c.fixed_ip, n.subnet)) w.push(["bad", "IP outside " + n.name]);
       else if (!n && !c._resNet) w.push(["bad", "No matching network"]);
@@ -1717,6 +1719,8 @@ function computeWarnings() {
       if (c.online && c.ip && c.fixed_ip && c.ip !== c.fixed_ip) w.push(["warn", "Has " + c.ip]);
       const rn = net(c._resNet);
       if (rn && rn.dhcp_start && rn.dhcp_stop && ipNum(c.fixed_ip) >= ipNum(rn.dhcp_start) && ipNum(c.fixed_ip) <= ipNum(rn.dhcp_stop)) w.push(["info", "In DHCP pool"]);
+      // never connected, or not seen for half a year: the address is blocked for nothing (e.g. an old private WiFi MAC)
+      if (!c.is_device && !c.online && c.conn !== "teleport" && (!c.last_seen || Date.now() / 1000 - c.last_seen > 180 * 86400)) w.push(["info", "Unused reservation"]);
     }
     if (c.fixed_ap_enabled && c.online && c.ap_mac && c.ap_mac !== c.fixed_ap_mac) w.push(["warn", "Not on locked AP"]);
     // Virtual Network Override set, but the device is (online) or was last (offline) in another network / subnet

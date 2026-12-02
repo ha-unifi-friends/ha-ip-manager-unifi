@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.54.0
+
+- **New issue «Unused reservation»:** a fixed IP of a client that never connected or was not seen for more than 180 days – e.g. a reservation on an old private WiFi MAC of a phone. The address is blocked for nothing; release it or move it to the current MAC.
+- **New issue «Network no longer exists»:** the reservation points to a network that was deleted or recreated in UniFi (an old network id). The network of the fixed IP is then taken from its subnet.
+
 ## 1.53.3
 
 - **Connection type:** an offline client whose uplink UniFi no longer knows was shown as *Wired* or *WiFi* from an old record (e.g. an iPhone as *Wired*). It is now *Unknown* – like the «–» in UniFi – with its own filter.
