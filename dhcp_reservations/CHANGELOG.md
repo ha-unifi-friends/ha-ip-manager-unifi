@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.1 – 2026-12-02
+
+Fixes and improvements from beta 1.53.2 – 1.54.0:
+
+- **New issue «Unused reservation»:** a fixed IP of a client that never connected or was not seen for more than 180 days – e.g. a reservation on an old private WiFi MAC of a phone. The address is blocked for nothing; release it or move it to the current MAC.
+- **New issue «Network no longer exists»:** the reservation points to a network that was deleted or recreated in UniFi; the network of the fixed IP is then taken from its subnet.
+- **Connection type «Unknown»:** an offline client whose uplink UniFi no longer knows is no longer shown as *Wired* or *WiFi* from an old record (e.g. an iPhone as *Wired*) – like the «–» in UniFi, with its own filter.
+- Device details: *Locked to AP* showed «Nein» in every language – now «No», translated.
+- The device history no longer shows an error when the server sends no version list.
+
 ## 2.1.0 – 2026-11-22
 
 New features and fixes from beta 1.46.2 – 1.53.1:

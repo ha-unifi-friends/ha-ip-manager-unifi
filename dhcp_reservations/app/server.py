@@ -663,6 +663,10 @@ def merge(u, s, a=None):
     port = s.get("sw_port") or a.get("sw_port")
     uplink = (s.get("last_uplink_name") or a.get("last_uplink_name") or a.get("uplink_name")
               or u.get("last_uplink_name") or "")
+    if not s and not a and not uplink and conn != "teleport":
+        # offline and UniFi no longer knows where it was connected: the stored is_wired is not reliable
+        # (UniFi shows "-" too) – do not guess
+        conn = "unknown"
     return {
         "conn": conn,
         "port": port if conn == "wired" else None,
