@@ -1568,5 +1568,12 @@
  "The version could not be saved – nothing was changed.": "De versie kon niet worden opgeslagen – er is niets gewijzigd.",
  "Restore version": "Versie herstellen",
  "CSV import": "CSV-import",
- "Names from Home Assistant": "Namen uit Home Assistant"
+ "Names from Home Assistant": "Namen uit Home Assistant",
+ "already has a fixed IP": "heeft al een vast IP",
+ "offline": "offline",
+ "address in no known network": "adres in geen bekend netwerk",
+ "address not in its override network": "adres niet in het afgedwongen netwerk",
+ "address reserved for another client": "adres gereserveerd voor een andere client",
+ "1 of them is hidden by the filters": "1 daarvan is verborgen door de filters",
+ "{0} of them are hidden by the filters": "{0} daarvan zijn verborgen door de filters"
 }

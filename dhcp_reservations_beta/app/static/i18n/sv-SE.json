@@ -1568,5 +1568,12 @@
  "The version could not be saved – nothing was changed.": "Versionen kunde inte sparas – inget ändrades.",
  "Restore version": "Återställ version",
  "CSV import": "CSV-import",
- "Names from Home Assistant": "Namn från Home Assistant"
+ "Names from Home Assistant": "Namn från Home Assistant",
+ "already has a fixed IP": "har redan en fast IP",
+ "offline": "offline",
+ "address in no known network": "adress i inget känt nätverk",
+ "address not in its override network": "adress utanför det tvingade nätverket",
+ "address reserved for another client": "adress reserverad för en annan klient",
+ "1 of them is hidden by the filters": "1 av dem döljs av filtren",
+ "{0} of them are hidden by the filters": "{0} av dem döljs av filtren"
 }

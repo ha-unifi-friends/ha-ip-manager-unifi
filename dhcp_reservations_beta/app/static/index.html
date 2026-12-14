@@ -530,6 +530,7 @@ body.sel-split .tablewrap,body.sel-split #relView{padding-bottom:50vh;padding-bo
 .sel-pill b.sm-id{font-weight:700}
 #paneSel{min-height:0;grid-auto-rows:max-content}
 .sel-acts{display:grid;gap:6px}.sel-act{justify-content:flex-start;width:100%}
+.sel-why{font-size:11.5px;line-height:1.45;margin:-2px 4px 4px}.sel-hid{font-size:12px;color:var(--warn);margin-top:2px}
 .sel-mx{border-collapse:separate;border-spacing:3px;font-size:11.5px;width:100%;table-layout:fixed;min-width:calc(var(--cols) * 25px + 50px)}
 .sel-mx th{font-weight:600;color:var(--muted);text-align:center;padding:2px 4px;white-space:nowrap}
 .sel-mx th.sm-row{text-align:right}
@@ -2006,11 +2007,17 @@ const bulkDevs = () => state.clients.filter(c => BULK.keys.has(keyOf(c)));
 const bulkCl = cs => cs.filter(c => !c.is_device && c.mac); // the clients a bulk action can change
 // clients whose current address can become their fixed IP: online, no fixed IP yet, the address is in a known network
 // (the override network, if there is one) and not reserved for another client
-function bulkFixable(cs) {
+// why: the reason a client is left out (shown below the button), "" = it can be fixed
+function bulkFixCheck(cs) {
   const taken = new Set(state.clients.filter(c => c.use_fixedip && c.fixed_ip).map(c => c.fixed_ip));
-  return bulkCl(cs).map(c => ({ c, n: c.online && c.ip && !c.use_fixedip ? state.networks.find(n => n.subnet && inSubnet(c.ip, n.subnet)) : null }))
-    .filter(x => x.n && !taken.has(x.c.ip) && (!x.c.vno_id || x.c.vno_id === x.n.id));
+  return bulkCl(cs).map(c => {
+    const n = c.ip ? state.networks.find(x => x.subnet && inSubnet(c.ip, x.subnet)) : null;
+    const why = c.use_fixedip ? "already has a fixed IP" : !c.online || !c.ip ? "offline" : !n ? "address in no known network"
+      : c.vno_id && c.vno_id !== n.id ? "address not in its override network" : taken.has(c.ip) ? "address reserved for another client" : "";
+    return { c, n, why };
+  });
 }
+const bulkFixable = cs => bulkFixCheck(cs).filter(x => !x.why);
 // marks the selection in every view (table, list, tree, graph) – also for screen readers
 function bulkMarks() {
   const on = BULK.on, has = k => BULK.keys.has(k), aria = (el, a, v) => on ? el.setAttribute(a, String(v)) : el.removeAttribute(a);
@@ -2049,7 +2056,7 @@ function selPane(on) {
   if (!on) { if (hideSelPane() && !state.sel) d.hidden = true; return; }
   if (pane.hidden) { state.sel = null; markSel(); }
   d.hidden = false; d.querySelector(".tabs").hidden = true; $("#paneInfo").hidden = true; $("#paneEdit").hidden = true; pane.hidden = false;
-  const cs = bulkDevs(), key = [[...BULK.keys].join(","), state.rev, FW.data?.fetched_at || 0, BULK.busy, window.innerWidth > 760].join("|");
+  const cs = bulkDevs(), key = [[...BULK.keys].join(","), state.rev, FW.data?.fetched_at || 0, BULK.busy, window.innerWidth > 760, rows().filter(c => BULK.keys.has(keyOf(c))).length].join("|"); // the last: how many the filters hide
   if (key === SELP.key) return; // same selection and data: keep the open matrix result and the scroll position
   SELP.key = key; d.style.width = "";
   $("#dTitle").textContent = cs.length ? I18N.tr(`${cs.length} selected`) : I18N.tr("Multi-select");
@@ -2082,13 +2089,16 @@ function selPaneHtml(cs) {
   const rc = cs.filter(canReconnect).length, vnoN = cl.filter(c => c.vno_id).length;
   const btn = (act, label, cnt, title) => `<button type="button" class="btn sel-act" data-bulk="${act}" ${!cnt || BULK.busy ? "disabled" : ""} title="${esc(title)}"><span>${label}</span>${cnt != null ? ` <span class="muted">(${cnt})</span>` : ""}</button>`;
   return head + `
-    <div class="card sel-sum"><div class="sel-big"><b>${n}</b> <span>selected</span> <span class="muted">· ${online} <span>online</span> · ${fixed} <span>with fixed IP</span></span></div>
+    <div class="card sel-sum"><div class="sel-big"><b>${n}</b> <span>selected</span> <span class="muted">· ${online} <span>online</span> · ${fixed} <span>with fixed IP</span></span>${(() => { const shown = new Set(rows().map(keyOf)), hid = cs.filter(c => !shown.has(keyOf(c))).length; return hid ? `<div class="sel-hid">${I18N.tr(hid === 1 ? "1 of them is hidden by the filters" : `${hid} of them are hidden by the filters`)}</div>` : ""; })()}</div>
       ${selPills(I18N.tr("Connection"), conn)}${selPills(I18N.tr("Networks"), nets)}${selPills(I18N.tr("Virtual network override"), vno)}${selPills(I18N.tr("Reaches the internet"), inet)}${selDevList(cs)}</div>
     ${selMatrixHtml(cs)}
     <div class="sec-title">Actions</div><div class="sel-acts">
       ${btn("vno", "Override network…", cl.length, "Put the selected clients into a network (VLAN), regardless of WiFi or switch port")}
       ${btn("novno", "Remove override", vnoN, "Switch the virtual network override off")}
-      ${btn("fixip", "Fix current IP", fixable, "Keep the current address of the selected clients as their fixed IP – nothing changes on the devices; tidy up and group them in the IP plan afterwards")}
+      ${btn("fixip", "Fix current IP", fixable, "Keep the current address of the selected clients as their fixed IP – nothing changes on the devices; tidy up and group them in the IP plan afterwards")}${(() => {
+        const out = bulkFixCheck(cs).filter(x => x.why), by = new Map(); for (const x of out) (by.get(x.why) || by.set(x.why, []).get(x.why)).push(devName(x.c));
+        return out.length ? `<div class="sel-why muted">${[...by].map(([w, ns]) => `<span><span>${w}</span>: <span translate="no">${esc(ns.slice(0, 4).join(", "))}${ns.length > 4 ? ` +${ns.length - 4}` : ""}</span></span>`).join("<br>")}</div>` : "";
+      })()}
       ${btn("unres", "Release fixed IP", fixed, "Remove the fixed IP – the devices get an address from the DHCP pool again")}
       ${btn("note", "Note…", cl.length, "Set the same note for the selected clients")}
       ${btn("rc", "Reconnect WiFi", rc, "Disconnect the selected WiFi clients for a moment so they ask for a new address")}
