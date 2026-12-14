@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.55.0
+
+Fixes from the full review and a safer connection to the console.
+
+- **Firewall rules could not be created** (since 1.41.0): the wizard *Add firewall rule* always ended with «Internal error» – three checks (protocols, ports, domains) had been removed with old code. They are back. A new automatic check (GitHub Actions: pyflakes, UI scripts, language files) catches such undefined names before a release.
+- **Certificate pinned automatically:** with `verify_ssl` off (the self-signed UniFi certificate) the app now remembers the console's certificate on the first connection and checks it on every connection after that. If it changes – after a firmware update, a reset or a new console, or because someone intercepts the connection – the app stops and shows the old and the new fingerprint; *Trust the new certificate* continues after a confirmation. A configured `certificate_fingerprint` still wins.
+- **Connection «Unknown»:** a client locked to an access point stays *WiFi* (AP lock visible and editable, CSV import and restore work again); offline devices with an unknown connection have the *Wake on LAN* button again.
+- **Login:** a failed site lookup no longer leaves a half-ready session; a request to the UniFi Integration API no longer blocks all other controller requests, and an expired session is renewed there too.
+- **Versions:** old automatic versions are removed even while the controller is unreachable.
+- **Multi-select:** with the column chooser open, *Add reservation* no longer shows the details and the selection pane on top of each other.
+- **Since your last visit:** after the update to 1.53 and later, custom firewall rules are no longer reported as changed once.
+
 ## 1.54.0
 
 - **New issue «Unused reservation»:** a fixed IP of a client that never connected or was not seen for more than 180 days – e.g. a reservation on an old private WiFi MAC of a phone. The address is blocked for nothing; release it or move it to the current MAC.

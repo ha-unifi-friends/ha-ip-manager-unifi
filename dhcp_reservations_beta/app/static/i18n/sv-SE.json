@@ -1533,5 +1533,13 @@
  "The fixed IP is removed. Name and note are kept; the device gets an address from the DHCP pool again.": "Den fasta IP:n tas bort. Namn och anteckning behålls; enheten får åter en adress från DHCP-poolen.",
  "No": "Nej",
  "Network no longer exists": "Nätverket finns inte längre",
- "Unused reservation": "Oanvänd reservation"
+ "Unused reservation": "Oanvänd reservation",
+ "Previous certificate": "Tidigare certifikat",
+ "New certificate": "Nytt certifikat",
+ "Trust the new certificate": "Lita på det nya certifikatet",
+ "New certificate trusted": "Nytt certifikat betrott",
+ "Only do this if you know why the certificate changed (firmware update, reset, new console). The app then connects with the new certificate.": "Gör bara detta om du vet varför certifikatet ändrades (firmwareuppdatering, återställning, ny konsol). Appen ansluter sedan med det nya certifikatet.",
+ "The certificate of the UniFi console has changed – the connection was stopped.": "Certifikatet för UniFi-konsolen har ändrats – anslutningen stoppades.",
+ "This is expected after a firmware update, a reset or a new console. If you did not expect it, someone in your network may be intercepting the connection – do not trust the new certificate.": "Det är normalt efter en firmwareuppdatering, en återställning eller med en ny konsol. Om du inte väntade dig det kan någon i ditt nätverk avlyssna anslutningen – lita då inte på det nya certifikatet.",
+ "This is not the certificate the controller presented.": "Det här är inte certifikatet som styrenheten visade."
 }

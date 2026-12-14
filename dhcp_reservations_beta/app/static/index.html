@@ -956,6 +956,7 @@ body.plan-mode .topbar{border-bottom:2px solid var(--accent)}
 .mv-box .imp-table{max-height:none}
 .plan-icons{margin-left:auto;color:var(--muted)}
 .banner-hint{margin-top:6px;font-size:12.5px;color:var(--fg)}
+.cert-chg{display:grid;gap:4px;justify-items:start}.cert-chg code{font-size:11.5px;word-break:break-all}
 .banner-hint.muted{color:var(--muted)}
 .seg.plan-icons{background:var(--chip);border:1px solid var(--line-strong);border-radius:999px;padding:2px}
 .seg.plan-icons button{border-radius:999px;padding:4px 12px}
@@ -1648,7 +1649,7 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.ad
 async function api(path, body) {
   const res = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   let data = {}; try { data = await res.json(); } catch {}
-  if (!res.ok) { const err = new Error(data.error || ("HTTP " + res.status)); err.hint = data.hint || ""; throw err; }
+  if (!res.ok) { const err = new Error(data.error || ("HTTP " + res.status)); err.hint = data.hint || ""; err.cert = data.cert || null; throw err; }
   return data;
 }
 
@@ -2153,7 +2154,8 @@ function seenDiff() {
     if (n[2] && n[2].split("|").some(w => !before.has(w))) d.probs.push(k);
   }
   for (const k of Object.keys(old.dev)) if (!cur.dev[k] && k.includes(":")) d.gone.push(old.dev[k][0]); // older snapshots also stored Teleport rows
-  if (old.fw && cur.fw) { const ids = new Set([...Object.keys(old.fw), ...Object.keys(cur.fw)]); for (const id of ids) if (old.fw[id] !== cur.fw[id]) d.fw++; }
+  const sig = v => { try { const a = JSON.parse(v); if (Array.isArray(a) && a.length === 6) a.splice(3, 1); return JSON.stringify(a); } catch { return v; } }; // older snapshots stored the index too
+  if (old.fw && cur.fw) { const ids = new Set([...Object.keys(old.fw), ...Object.keys(cur.fw)]); for (const id of ids) if ((old.fw[id] && sig(old.fw[id])) !== cur.fw[id]) d.fw++; }
   d.any = d.newDev.length + d.gone.length + d.probs.length + d.fixed.length + d.fw > 0;
   return d;
 }
@@ -3009,6 +3011,7 @@ async function load() {
     if (state.sel) { const again = state.clients.find(c => keyOf(c) === keyOf(state.sel)); again ? (state.sel = again, renderInfo()) : closePanel(); }
   } catch (e) {
     $("#banner").innerHTML = `<b>Could not load data:</b> ${esc(e.message)}` + (e.hint ? `<div class="banner-hint"><b>Hint:</b> ${esc(e.hint)}</div>` : "") +
+      (e.cert ? `<div class="banner-hint cert-chg"><div><span>Previous certificate</span> <code translate="no">${esc(e.cert.old)}</code></div><div><span>New certificate</span> <code translate="no">${esc(e.cert.new)}</code></div><button type="button" class="btn" id="certTrust" data-fp="${esc(e.cert.new)}">Trust the new certificate</button></div>` : "") +
       `<div class="banner-hint muted">After changing the configuration, restart the app and press Refresh. Details are in the app log.</div>`;
     $("#banner").hidden = false;
   }
@@ -4591,7 +4594,7 @@ function setTab(t) {
 function openPanel(c, tab) {
   hideSelPane();
   if (state.returnTo && c?.mac !== state.returnMac) state.returnTo = null; // user moved on to another device
-  closeCols(); state.sel = c; $("#detail").hidden = false; $("#side").classList.remove("open");
+  $("#colPanel").hidden = true; state.sel = c; $("#detail").hidden = false; $("#side").classList.remove("open"); // not closeCols(): it would bring the selection pane back
   $("#dTitle").textContent = c ? (c.name || c.hostname || c.mac || "Client") : "New reservation";
   $("#tabInfo").hidden = !c;
   if (c) renderInfo();
@@ -4658,7 +4661,7 @@ function renderInfo() {
       ${kv("Note", esc(c.note))}
     </dl></div>
     ${webIp(c) ? `<div class="openrow"><a class="btn primary" href="http://${esc(webIp(c))}/" target="_blank" rel="noopener noreferrer" title="Open the device's web interface in a new tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open http://${esc(webIp(c))}</a><a class="btn" href="https://${esc(webIp(c))}/" target="_blank" rel="noopener noreferrer" title="Open with HTTPS">HTTPS</a></div>${!c.online ? `<p class="hint">The device is offline – the page may not load.</p>` : ""}` : ""}
-    ${c.mac && !c.is_device && c.conn === "wired" && !c.online ? `<button class="btn" type="button" id="btnWol" style="width:100%"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px;margin-right:6px"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>Wake on LAN</button>` : ""}
+    ${c.mac && !c.is_device && (c.conn === "wired" || c.conn === "unknown") && !c.online ? `<button class="btn" type="button" id="btnWol" style="width:100%"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px;margin-right:6px"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>Wake on LAN</button>` : ""}
     ${haOf(c).length ? `<div class="sec-title">Home Assistant</div><div class="card ha-card">${haOf(c).map(d => `<div class="ha-row">
         <span class="ha-logos">${haDoms(c, d).map(x => brandImg(x, 28)).join("")}</span>
         <div class="ha-info"><b>${esc(d.name_by_user || d.name)}</b><span class="muted">${esc(haDoms(c, d).join(", "))}${d.area ? " · " + esc(d.area) : ""}</span><span>${haDot(d.status)} ${esc(HA_ST[d.status]?.[0] || d.status)}</span>${d.status === "partial" && d.unavailable?.length ? `<details class="ha-unav"><summary>${d.unavailable.length} unavailable ${d.unavailable.length === 1 ? "entity" : "entities"}</summary>${d.unavailable.map(e => `<code>${esc(e)}</code>`).join("")}</details>` : ""}</div>
@@ -6000,6 +6003,11 @@ $("#btnVer").addEventListener("click", openVersions);
 $("#mnVer").addEventListener("click", openVersions); // phones: the header button has no room
 
 // ---------- wiring ----------
+$("#banner").addEventListener("click", async e => {
+  const b = e.target.closest("#certTrust"); if (!b) return;
+  if (!(await askConfirm(I18N.tr("Trust the new certificate"), I18N.tr("Only do this if you know why the certificate changed (firmware update, reset, new console). The app then connects with the new certificate.")))) return;
+  try { await api("api/cert_trust", { fp: b.dataset.fp }); toast("New certificate trusted"); load(); } catch (err) { toast(err.message); }
+});
 $("#cardList").addEventListener("click", e => { const b = e.target.closest(".lc[data-k]"); if (b) pickOrOpen(state.clients.find(x => keyOf(x) === b.dataset.k)); });
 $("#tbody").addEventListener("click", e => { if (e.target.closest("input.ie")) return; const tr = e.target.closest("tr[data-k]"); if (tr) pickOrOpen(state.clients.find(x => keyOf(x) === tr.dataset.k)); });
 $("#q").addEventListener("input", e => { state.q = e.target.value; renderAll(); });

@@ -1533,5 +1533,13 @@
  "The fixed IP is removed. Name and note are kept; the device gets an address from the DHCP pool again.": "Het vaste IP wordt verwijderd. Naam en notitie blijven; het apparaat krijgt weer een adres uit de DHCP-pool.",
  "No": "Nee",
  "Network no longer exists": "Netwerk bestaat niet meer",
- "Unused reservation": "Ongebruikte reservering"
+ "Unused reservation": "Ongebruikte reservering",
+ "Previous certificate": "Vorig certificaat",
+ "New certificate": "Nieuw certificaat",
+ "Trust the new certificate": "Nieuw certificaat vertrouwen",
+ "New certificate trusted": "Nieuw certificaat vertrouwd",
+ "Only do this if you know why the certificate changed (firmware update, reset, new console). The app then connects with the new certificate.": "Doe dit alleen als je weet waarom het certificaat is veranderd (firmware-update, reset, nieuwe console). De app maakt daarna verbinding met het nieuwe certificaat.",
+ "The certificate of the UniFi console has changed – the connection was stopped.": "Het certificaat van de UniFi-console is veranderd – de verbinding is gestopt.",
+ "This is expected after a firmware update, a reset or a new console. If you did not expect it, someone in your network may be intercepting the connection – do not trust the new certificate.": "Dit is normaal na een firmware-update, een reset of bij een nieuwe console. Had je dit niet verwacht, dan onderschept misschien iemand in je netwerk de verbinding – vertrouw het nieuwe certificaat dan niet.",
+ "This is not the certificate the controller presented.": "Dit is niet het certificaat dat de controller toonde."
 }
