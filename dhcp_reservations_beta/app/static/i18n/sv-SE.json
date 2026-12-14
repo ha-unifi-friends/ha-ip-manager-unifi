@@ -1581,5 +1581,6 @@
  "Kept free": "Hålls fri",
  "uses this address right now": "använder adressen just nu",
  "was seen with this address in the last 14 days and may come back": "sågs med adressen de senaste 14 dagarna och kan komma tillbaka",
- "no fixed IP": "ingen fast IP"
+ "no fixed IP": "ingen fast IP",
+ "Click to open its settings.": "Klicka för att öppna inställningarna."
 }

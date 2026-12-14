@@ -1581,5 +1581,6 @@
  "Kept free": "Laissée libre",
  "uses this address right now": "utilise cette adresse en ce moment",
  "was seen with this address in the last 14 days and may come back": "a été vu avec cette adresse ces 14 derniers jours et peut revenir",
- "no fixed IP": "pas d'IP fixe"
+ "no fixed IP": "pas d'IP fixe",
+ "Click to open its settings.": "Cliquer ouvre ses réglages."
 }

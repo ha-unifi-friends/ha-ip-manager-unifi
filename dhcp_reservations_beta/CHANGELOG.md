@@ -2,7 +2,7 @@
 
 ## 1.61.1
 
-- **CleanUp preview:** hovering a free address that the proposal does not hand out tells why – which device uses it right now, or was seen with it in the last 14 days and may come back (with the date), and whether it has a fixed IP.
+- **CleanUp preview:** hovering a free address that the proposal does not hand out tells why – which device uses it right now, or was seen with it in the last 14 days and may come back (with the date), and whether it has a fixed IP. A click on such an address opens the settings of that device.
 
 ## 1.61.0
 
