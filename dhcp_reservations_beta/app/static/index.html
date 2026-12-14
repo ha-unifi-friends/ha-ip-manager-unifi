@@ -3022,18 +3022,34 @@ async function applyClean() {
     return all.length ? { n: all.length, r: await reconnectWaves(all, P) } : null;
   };
   const first = J.moves.map(it => it.r);
-  P.begin(ST.rc); const rc1 = await reconnectMoved(first, true);
+  P.begin(ST.rc);
+  // UniFi provisions the changed reservations to the gateway – a client reconnected before that gets its old address again
+  if (J.moves.length) { P.phase("Waiting for the gateway to apply the new reservations …"); await waitGateway(); }
+  const rc1 = await reconnectMoved(first, true);
   if (rc1) { step(`${rc1.r.ok} moved Wi-Fi ${rc1.r.ok === 1 ? "client" : "clients"} reconnected`); P.end(ST.rc, `${rc1.r.ok} / ${rc1.n}`); } else P.skip(ST.rc);
-  // 5 · second pass: the addresses the reconnected clients have left
+  // 5 · second pass: the addresses the reconnected clients have left. Up to three rounds – a WiFi client that still sits
+  // on its old address (some take their time) is reconnected once more before the next round
   if (later.length) {
     P.begin(ST.move2);
-    for (let t = 15; t > 0; t--) { P.phase(`Waiting for the devices to leave their old addresses … ${t} s`); await sleep(1000); }
-    try { const d = await api("api/snapshot"); used = new Map(d.clients.filter(c => c.online && c.ip).map(c => [c.ip, c.mac])); for (const c of d.clients) if (c.use_fixedip && c.fixed_ip) held.set(c.fixed_ip, c.mac); } catch {}
-    const go = later.filter(free), stay = later.filter(it => !free(it)), n0 = J.moves.length;
-    for (const it of stay) onMove(it, false, I18N.tr(`${it.ip} is still used by ${who(it.ip)} – CleanUp can move it once that device has left the address`));
-    if (go.length) await runMoves(go, held, onMove);
-    const second = J.moves.slice(n0).map(it => it.r), rc2 = second.length ? await reconnectMoved(second, false) : null;
-    P.end(ST.move2, `${second.length} / ${later.length}${rc2 ? ` · ${I18N.tr(`${rc2.r.ok} reconnected`)}` : ""}`, second.length === later.length ? "done" : "warn");
+    const n0 = J.moves.length; let rest = later, rcN = 0;
+    for (let round = 1; round <= 3 && rest.length; round++) {
+      for (let t = 15; t > 0; t--) { P.phase(`Waiting for the devices to leave their old addresses … ${t} s`); await sleep(1000); }
+      let snap = null;
+      try { snap = await api("api/snapshot"); used = new Map(snap.clients.filter(c => c.online && c.ip).map(c => [c.ip, c.mac])); held.clear(); for (const c of snap.clients) if (c.use_fixedip && c.fixed_ip) held.set(c.fixed_ip, c.mac); } catch {} // the reservations as they are now – no stale entries
+      const go = rest.filter(free), n1 = J.moves.length;
+      if (go.length) await runMoves(go, held, onMove);
+      const moved = J.moves.slice(n1).map(it => it.r);
+      if (moved.length) { P.phase("Waiting for the gateway to apply the new reservations …"); await waitGateway(); }
+      const rc = moved.length ? await reconnectMoved(moved, false) : null; rcN += rc?.r.ok || 0;
+      rest = rest.filter(it => !go.includes(it));
+      if (!rest.length || round === 3) break;
+      // whoever still blocks: a WiFi client with its own fixed IP elsewhere is reconnected again
+      const blockers = [...new Set(rest.map(it => used.get(it.ip)))].map(m => snap?.clients.find(c => c.mac === m)).filter(c => c && c.online && c.use_fixedip && c.fixed_ip && c.fixed_ip !== c.ip && canReconnect(c));
+      if (blockers.length) { rcN += (await reconnectAll(blockers, P)).ok; }
+    }
+    for (const it of rest) onMove(it, false, I18N.tr(`${it.ip} is still used by ${who(it.ip)} – CleanUp can move it once that device has left the address`));
+    const second = J.moves.length - n0;
+    P.end(ST.move2, `${second} / ${later.length}${rcN ? ` · ${I18N.tr(`${rcN} reconnected`)}` : ""}`, second === later.length ? "done" : "warn");
   } else P.skip(ST.move2);
   if (todo.length) step(`${J.moves.length}/${todo.length} fixed ${todo.length === 1 ? "IP" : "IPs"} moved`, J.moves.length === todo.length ? "ok" : "warn");
   for (const r of todo.filter(r => r.status === "fail")) R.problems.push(`${r.c.name || r.c.mac}: ${r.result}`);
@@ -5319,7 +5335,7 @@ function progStart(title, total) {
     begin: i => { S.cur = i; S.list[i].st = "run"; drawSteps(); line(""); bar(0); },
     end: (i, result = "", st = "done") => { Object.assign(S.list[i], { st, r: result }); drawSteps(); bar(1); },
     skip: i => { S.list[i].st = "skip"; S.list[i].r = I18N.tr("not needed"); drawSteps(); },
-    fail: (name, msg) => { PROG.fails++; $("#progFails").hidden = false; $("#progFails").insertAdjacentHTML("beforeend", `<li>${name ? `<b translate="no">${esc(name)}</b>: ` : ""}<span>${esc(msg)}</span></li>`); },
+    fail: (name, msg) => { if ([...$("#progFails").children].some(li => li.dataset.m === `${name}|${msg}` || (!name && li.textContent.includes(msg)) || (name && li.dataset.m?.endsWith("|" + msg) && li.textContent.startsWith(name)))) return; PROG.fails++; $("#progFails").hidden = false; $("#progFails").insertAdjacentHTML("beforeend", `<li data-m="${esc(name + "|" + msg)}">${name ? `<b translate="no">${esc(name)}</b>: ` : ""}<span>${esc(msg)}</span></li>`); },
     abort: msg => { PROG.run = false; $("#progStop").hidden = true; line(msg); $("#progClose").hidden = false; },
     // wait (seconds, e.g. for reconnecting devices), refresh the data, then show the summary – closes by itself without errors
     async finish(summary, wait = 0) {

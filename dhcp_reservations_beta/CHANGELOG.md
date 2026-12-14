@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.63.1
+
+- **CleanUp waits for the gateway before reconnecting:** after changed reservations UniFi first provisions them to the gateway (often 30–60 s). Clients reconnected before that got their old address again – the check then said «0 of 20 already use their new IP». Now CleanUp waits until the gateway is ready, then reconnects.
+- **Second pass with up to three rounds:** a WiFi client that still sits on its old address (some take their time) is reconnected once more and the blocked moves are tried again.
+- **No failure listed twice** in the popup; the second pass works with the reservations as they are now (no stale entries).
+
 ## 1.63.0
 
 - **CleanUp works with UniFi's check «FixedIpAlreadyUsedByClient»:** UniFi refuses a fixed IP while another device still uses that address. CleanUp now moves first the devices whose new address is free, then reconnects the WiFi clients so they leave their old addresses, and moves the rest in a second pass on fresh data (new step in the popup). A move whose address is still in use is reported by name («.18 is still used by X – CleanUp can move it once that device has left the address») instead of the raw controller error.
