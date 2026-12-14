@@ -1611,5 +1611,8 @@
  "Not enough room for a reserve after each group – the groups follow each other directly.": "Za mało miejsca na rezerwę po każdej grupie – grupy następują bezpośrednio po sobie.",
  "The fixed IPs do not fit below the DHCP pool – it needs at least {0} addresses for {1} dynamic clients.": "Stałe IP nie mieszczą się poniżej puli DHCP – potrzebuje ona co najmniej {0} adresów dla {1} klientów dynamicznych.",
  "{0} reconnects": "{0} ponownych połączeń",
- "{0} reconnect": "{0} ponowne połączenie"
+ "{0} reconnect": "{0} ponowne połączenie",
+ "{0} is still used by {1} – CleanUp can move it once that device has left the address": "{0} jest nadal używany przez {1} – CleanUp przeniesie go, gdy to urządzenie zwolni adres",
+ "Move the fixed IPs whose address was still in use": "Przenieś stałe IP, których adres był jeszcze zajęty",
+ "Waiting for the devices to leave their old addresses … {0} s": "Czekanie, aż urządzenia zwolnią stare adresy … {0} s"
 }
