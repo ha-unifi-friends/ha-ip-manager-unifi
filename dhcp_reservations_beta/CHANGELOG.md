@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.62.0
+
+- **CleanUp runs in the progress popup:** a list of all steps – save a version, change the DHCP pools, wait for the gateway, reconnect conflicting WiFi clients, move the fixed IPs, reconnect the moved WiFi clients, check the new addresses. Done steps show ✓ and their result, the running step the device and *n / total*, the next steps are numbered, steps that are not needed are greyed out. One progress bar for the whole run; the checks count down. At the end the data is refreshed; without problems the popup closes by itself, and the result with *Undo* stays below the proposal.
+
 ## 1.61.2
 
 - **CleanUp «Gapless»** also uses the last address of an offline device without fixed IP once its DHCP lease has run out (lease time of the network): back online it has to ask DHCP again and gets another address – a reserved one is never handed to another device. Devices seen within the lease time still keep their address free; the hint says so.
