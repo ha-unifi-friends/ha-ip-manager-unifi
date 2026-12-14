@@ -1607,5 +1607,9 @@
  "Could not resolve the swap": "Bytet kunde inte lösas",
  "Also 1 WiFi client whose fixed IP is already set but that still uses its old address (e.g. after an interrupted run):": "Även 1 wifi-klient vars fasta IP redan är satt men som fortfarande använder sin gamla adress (t.ex. efter en avbruten körning):",
  "Also {0} WiFi clients whose fixed IP is already set but that still use their old address (e.g. after an interrupted run):": "Även {0} wifi-klienter vars fasta IP redan är satt men som fortfarande använder sin gamla adress (t.ex. efter en avbruten körning):",
- "Waiting for the first devices to take their new address … {0} s": "Väntar på att de första enheterna tar sin nya adress … {0} s"
+ "Waiting for the first devices to take their new address … {0} s": "Väntar på att de första enheterna tar sin nya adress … {0} s",
+ "Not enough room for a reserve after each group – the groups follow each other directly.": "Inte tillräckligt med plats för en reserv efter varje grupp – grupperna följer direkt efter varandra.",
+ "The fixed IPs do not fit below the DHCP pool – it needs at least {0} addresses for {1} dynamic clients.": "De fasta IP-adresserna får inte plats under DHCP-poolen – den behöver minst {0} adresser för {1} dynamiska klienter.",
+ "{0} reconnects": "{0} återanslutningar",
+ "{0} reconnect": "{0} återanslutning"
 }

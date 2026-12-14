@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.62.3
+
+- **CleanUp «auto» finds a limit that fits:** the automatic limit no longer falls back to a fixed block that is too small when many devices sit on pool addresses for the moment (e.g. after an interrupted run). It takes the smallest block that holds the fixed IPs, and if the groups still do not fit it raises the limit in steps of ten – as far as the DHCP pool keeps its minimum. At that point the groups are packed without their reserve (the proposal says so); only if even that does not fit, it fails – naming the real reason (the pool needs at least N addresses for M dynamic clients).
+- **Reconnecting leftovers alone can be applied:** WiFi clients that still use an old address count as something to apply («Apply 3 reconnects»), even when nothing has to move.
+
 ## 1.62.2
 
 - **CleanUp picks up what an interrupted run left behind:** WiFi clients whose fixed IP is already set but that still use their old address are reconnected in step 5 too (listed there by name).
