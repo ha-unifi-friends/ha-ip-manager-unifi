@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.63.0
+
+- **CleanUp works with UniFi's check «FixedIpAlreadyUsedByClient»:** UniFi refuses a fixed IP while another device still uses that address. CleanUp now moves first the devices whose new address is free, then reconnects the WiFi clients so they leave their old addresses, and moves the rest in a second pass on fresh data (new step in the popup). A move whose address is still in use is reported by name («.18 is still used by X – CleanUp can move it once that device has left the address») instead of the raw controller error.
+- **Gapless plans only what can be freed now:** the address of a wired device that is online is no longer handed to another device in the same run – a wired device keeps it until its DHCP renewal. Offline devices and WiFi clients (reconnected) still free theirs.
+
 ## 1.62.3
 
 - **CleanUp «auto» finds a limit that fits:** the automatic limit no longer falls back to a fixed block that is too small when many devices sit on pool addresses for the moment (e.g. after an interrupted run). It takes the smallest block that holds the fixed IPs, and if the groups still do not fit it raises the limit in steps of ten – as far as the DHCP pool keeps its minimum. At that point the groups are packed without their reserve (the proposal says so); only if even that does not fit, it fails – naming the real reason (the pool needs at least N addresses for M dynamic clients).
