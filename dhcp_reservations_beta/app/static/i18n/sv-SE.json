@@ -1604,5 +1604,8 @@
  "Stopped – see the result below.": "Stoppat – se resultatet nedan.",
  "Done – the result and Undo are below the proposal.": "Klart – resultatet och Ångra finns under förslaget.",
  "{0} is still reserved for {1}": "{0} är fortfarande reserverad för {1}",
- "Could not resolve the swap": "Bytet kunde inte lösas"
+ "Could not resolve the swap": "Bytet kunde inte lösas",
+ "Also 1 WiFi client whose fixed IP is already set but that still uses its old address (e.g. after an interrupted run):": "Även 1 wifi-klient vars fasta IP redan är satt men som fortfarande använder sin gamla adress (t.ex. efter en avbruten körning):",
+ "Also {0} WiFi clients whose fixed IP is already set but that still use their old address (e.g. after an interrupted run):": "Även {0} wifi-klienter vars fasta IP redan är satt men som fortfarande använder sin gamla adress (t.ex. efter en avbruten körning):",
+ "Waiting for the first devices to take their new address … {0} s": "Väntar på att de första enheterna tar sin nya adress … {0} s"
 }

@@ -1604,5 +1604,8 @@
  "Stopped – see the result below.": "Gestopt – zie het resultaat hieronder.",
  "Done – the result and Undo are below the proposal.": "Klaar – het resultaat en Ongedaan maken staan onder het voorstel.",
  "{0} is still reserved for {1}": "{0} is nog gereserveerd voor {1}",
- "Could not resolve the swap": "De ruil kon niet worden opgelost"
+ "Could not resolve the swap": "De ruil kon niet worden opgelost",
+ "Also 1 WiFi client whose fixed IP is already set but that still uses its old address (e.g. after an interrupted run):": "Ook 1 wificlient waarvan het vaste IP al is ingesteld maar die nog zijn oude adres gebruikt (bijv. na een onderbroken run):",
+ "Also {0} WiFi clients whose fixed IP is already set but that still use their old address (e.g. after an interrupted run):": "Ook {0} wificlients waarvan het vaste IP al is ingesteld maar die nog hun oude adres gebruiken (bijv. na een onderbroken run):",
+ "Waiting for the first devices to take their new address … {0} s": "Wachten tot de eerste apparaten hun nieuwe adres hebben … {0} s"
 }

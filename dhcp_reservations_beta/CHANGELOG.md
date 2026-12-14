@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.62.2
+
+- **CleanUp picks up what an interrupted run left behind:** WiFi clients whose fixed IP is already set but that still use their old address are reconnected in step 5 too (listed there by name).
+- **Reconnecting in the right order** (CleanUp and *Reconnect WiFi* of the multi-select): first the devices whose fixed IP is free right now, then – after 15 s – those whose fixed IP was still used by another device that has moved away in the meantime. This clears the red conflicts «reserved for A, used by B».
+- **A proposal that does not fit is not applied in part:** with «The groups do not fit into the fixed range» nothing can be applied until the limit is raised (before, the moves that did fit could be applied).
+
 ## 1.62.1
 
 - **CleanUp could hang while moving the fixed IPs:** when the target address of a device was still reserved for a device that does not move (e.g. because its own move failed), CleanUp moved that device back and forth between two spare addresses at the end of the network without end. Now such a move is reported – «.42 is still reserved for X» – and the other moves go on; every device is parked at most once for a real swap. If a run hung: reload the page, then open CleanUp again – it starts from the current state (or restore the version saved before the run).
