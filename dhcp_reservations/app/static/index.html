@@ -530,6 +530,7 @@ body.sel-split .tablewrap,body.sel-split #relView{padding-bottom:50vh;padding-bo
 .sel-pill b.sm-id{font-weight:700}
 #paneSel{min-height:0;grid-auto-rows:max-content}
 .sel-acts{display:grid;gap:6px}.sel-act{justify-content:flex-start;width:100%}
+.sel-why{font-size:11.5px;line-height:1.45;margin:-2px 4px 4px}.sel-hid{font-size:12px;color:var(--warn);margin-top:2px}
 .sel-mx{border-collapse:separate;border-spacing:3px;font-size:11.5px;width:100%;table-layout:fixed;min-width:calc(var(--cols) * 25px + 50px)}
 .sel-mx th{font-weight:600;color:var(--muted);text-align:center;padding:2px 4px;white-space:nowrap}
 .sel-mx th.sm-row{text-align:right}
@@ -934,6 +935,7 @@ body.plan-mode .topbar{border-bottom:2px solid var(--accent)}
 .plan-legend .pc:hover{outline:none}
 .rule-row{display:grid;grid-template-columns:130px 1fr 220px 34px;gap:8px;align-items:center;margin-bottom:8px}
 .rule-row input,.rule-row select{width:100%}
+.cl-gap{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}.cl-gap[hidden]{display:none}
 .cl-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:10px}
 .cl-ctrl label{font-size:12.5px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
 .cl-ctrl input[type=number]{width:70px}
@@ -956,6 +958,8 @@ body.plan-mode .topbar{border-bottom:2px solid var(--accent)}
 .mv-box .imp-table{max-height:none}
 .plan-icons{margin-left:auto;color:var(--muted)}
 .banner-hint{margin-top:6px;font-size:12.5px;color:var(--fg)}
+.ha-via{font-size:12px;margin-top:6px}
+.cert-chg{display:grid;gap:4px;justify-items:start}.cert-chg code{font-size:11.5px;word-break:break-all}
 .banner-hint.muted{color:var(--muted)}
 .seg.plan-icons{background:var(--chip);border:1px solid var(--line-strong);border-radius:999px;padding:2px}
 .seg.plan-icons button{border-radius:999px;padding:4px 12px}
@@ -1073,6 +1077,19 @@ a.pchip:hover{background:color-mix(in srgb,var(--accent) 28%,transparent)}
 .imp-table .opt{padding:0}
 .prog{height:4px;background:var(--chip);border-radius:2px;overflow:hidden;flex:1;min-width:120px}
 .prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+/* progress of a bulk change */
+.prog-in{display:grid;gap:10px;padding:18px}.prog-in h2{margin:0;font-size:15px}
+.prog-line{font-size:13.5px;min-height:20px}.prog-name{font-size:13px;font-weight:600;min-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prog.prog-big{height:8px;border-radius:4px;flex:none}
+.prog-dlg:has(.prog-steps:not([hidden])){width:min(560px,calc(100vw - 32px))}
+.prog-steps{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px}
+.prog-steps li{display:grid;grid-template-columns:20px 1fr;gap:2px 8px;align-items:start}
+.prog-steps .ps-i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;border:2px solid var(--line-strong);color:var(--muted)}
+.prog-steps li.done .ps-i{background:var(--ok);border-color:var(--ok);color:#fff}.prog-steps li.warn .ps-i{background:var(--warn);border-color:var(--warn);color:#fff}.prog-steps li.bad .ps-i{background:var(--bad);border-color:var(--bad);color:#fff}
+.prog-steps li.run .ps-i{border-color:var(--accent);border-top-color:transparent;animation:sp .8s linear infinite}
+.prog-steps li.todo,.prog-steps li.skip{color:var(--muted)}.prog-steps li.skip .ps-i{border-style:dashed}.prog-steps li.run .ps-t{font-weight:600}
+.prog-steps .ps-r{grid-column:2;font-size:12px;color:var(--muted)}.prog-steps li.warn .ps-r{color:var(--warn)}.prog-steps li.bad .ps-r{color:var(--bad)}
+.prog-fails{margin:0;padding:8px 10px 8px 26px;max-height:160px;overflow:auto;font-size:12.5px;color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent);border-radius:8px}
 #toast{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 #toast.show{opacity:1}
 .menu-btn{display:none;color:var(--accent);padding:5px 8px;align-items:center}
@@ -1261,6 +1278,7 @@ window.I18N = (() => {
         <div id="planClean" hidden>
       <div class="cl-ctrl">
         <span class="seg" role="group" aria-label="Strategy"><button type="button" data-cs="pool" aria-pressed="false" title="Move only the start of the DHCP pool behind the highest fixed IP – no device changes its address">Pool only</button><button type="button" data-cs="min" aria-pressed="false" title="Only move fixed IPs that would end up in the DHCP pool">Minimal</button><button type="button" data-cs="ha" aria-pressed="true" title="Renumber all fixed IPs in blocks per Home Assistant integration (devices not in HA last)">Grouped by HA integration</button><button type="button" data-cs="group" aria-pressed="false" title="Renumber all fixed IPs in blocks per vendor">Grouped by vendor</button></span>
+        <label class="cl-gap" title="Also use the addresses that the moving devices give up, and the last addresses of offline devices without fixed IP whose DHCP lease has run out – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal."><input type="checkbox" id="clCompact"> <span>Gapless</span></label>
         <label class="cl-one">Fixed IPs from <b class="mono" id="clFrom"></b> up to <input type="number" id="clEnd" min="2" max="253" title="Empty = automatic suggestion"></label><button class="link cl-one" type="button" id="clEndAuto" hidden title="Back to the automatic suggestion">Auto</button>
         <label class="cl-one">DHCP pool <b class="mono" id="clPool"></b></label>
         <label class="cl-multi" title="Size of the fixed block at the start of every network; empty = a suggestion per network">Fixed block <input type="number" id="clPct" min="10" max="90" step="5" placeholder="auto"> % of each network</label>
@@ -1597,6 +1615,17 @@ window.I18N = (() => {
     <div class="actions"><button class="btn" type="button" id="askNo">Cancel</button><button class="btn primary" type="submit" id="askOk">Confirm</button></div>
   </form>
 </dialog>
+<dialog id="dlgProg" class="small prog-dlg" aria-labelledby="progTitle">
+  <div class="prog-in">
+    <h2 id="progTitle"></h2>
+    <ol id="progSteps" class="prog-steps" hidden></ol>
+    <div class="prog-line" aria-live="polite"><span id="progPhase"></span> <span id="progCount" class="muted"></span></div>
+    <div id="progName" class="prog-name" translate="no"></div>
+    <div class="prog prog-big"><i id="progBar"></i></div>
+    <ul id="progFails" class="prog-fails" hidden></ul>
+    <div class="actions"><button class="btn" type="button" id="progStop">Stop</button><button class="btn primary" type="button" id="progClose" hidden>Close</button></div>
+  </div>
+</dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="pcTip" class="pc-tip" role="tooltip" hidden></div>
 
@@ -1648,7 +1677,7 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.ad
 async function api(path, body) {
   const res = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   let data = {}; try { data = await res.json(); } catch {}
-  if (!res.ok) { const err = new Error(data.error || ("HTTP " + res.status)); err.hint = data.hint || ""; throw err; }
+  if (!res.ok) { const err = new Error(data.error || ("HTTP " + res.status)); err.hint = data.hint || ""; err.cert = data.cert || null; throw err; }
   return data;
 }
 
@@ -1714,7 +1743,7 @@ function computeWarnings() {
       if (c.fixed_network_id && !n) w.push(["bad", "Network no longer exists"]);
       if (!c.fixed_ip) w.push(["bad", "IP missing"]);
       else if (n && n.subnet && !inSubnet(c.fixed_ip, n.subnet)) w.push(["bad", "IP outside " + n.name]);
-      else if (!n && !c._resNet) w.push(["bad", "No matching network"]);
+      else if (!n && !c._resNet && !c.fixed_network_id) w.push(["bad", "No matching network"]); // an old id: "Network no longer exists" says it
       if (byIp[c.fixed_ip]?.length > 1) w.push(["bad", "Duplicate IP"]);
       if (c.online && c.ip && c.fixed_ip && c.ip !== c.fixed_ip) w.push(["warn", "Has " + c.ip]);
       const rn = net(c._resNet);
@@ -1749,8 +1778,8 @@ const FACETS = [
   { id: "kind", title: "Type", get: c => c.is_device ? "dev" : "client", opts: () => [["client", "Clients"], ["dev", "UniFi devices"]] },
   { id: "conn", title: "Connection", get: c => c.conn, opts: () => [["wifi", "WiFi"], ["wired", "Wired"], ["teleport", "Teleport"], ...(state.clients.some(c => c.conn === "unknown") ? [["unknown", "Unknown"]] : [])] },
   { id: "res", title: "Reservation", get: c => c.use_fixedip ? "yes" : "no", opts: () => [["yes", "With fixed IP"], ["no", "Without fixed IP"]] },
-  { id: "hint", title: "Issues", multi: c => [c._serious ? "problem" : "", ...c._warn.map(w => w[1] === "Random MAC" ? "random" : w[1] === "In DHCP pool" ? "pool" : w[1].startsWith("Expected in ") ? "wrongnet" : w[1].startsWith("Duplicate") ? "dup" : /^(Telnet|FTP) open$/.test(w[1]) ? "insecure" : ""), c._ipMismatch ? "mismatch" : "", c._vnoMiss ? "vno" : ""].filter(Boolean),
-    opts: () => [["problem", "Problems"], ["pool", "In DHCP pool"], ["mismatch", "IP is not Fixed IP"], ["vno", "Not in override VLAN"], ["random", "Random MAC"], ["dup", "Duplicates (IP / name / DNS)"], ["wrongnet", "Wrong network (rules)"], ["insecure", "Insecure ports (Telnet / FTP)"]] },
+  { id: "hint", title: "Issues", multi: c => [c._serious ? "problem" : "", ...c._warn.map(w => w[1] === "Random MAC" ? "random" : w[1] === "In DHCP pool" ? "pool" : w[1].startsWith("Expected in ") ? "wrongnet" : w[1] === "Unused reservation" || w[1] === "Network no longer exists" ? "stale" : w[1].startsWith("Duplicate") ? "dup" : /^(Telnet|FTP) open$/.test(w[1]) ? "insecure" : ""), c._ipMismatch ? "mismatch" : "", c._vnoMiss ? "vno" : ""].filter(Boolean),
+    opts: () => [["problem", "Problems"], ["pool", "In DHCP pool"], ["mismatch", "IP is not Fixed IP"], ["vno", "Not in override VLAN"], ["random", "Random MAC"], ["dup", "Duplicates (IP / name / DNS)"], ["wrongnet", "Wrong network (rules)"], ["insecure", "Insecure ports (Telnet / FTP)"], ["stale", "Unused / outdated reservation"]] },
   { id: "fresh", title: "New", multi: c => { if (!c.first_seen) return []; const d = (Date.now() / 1000 - c.first_seen) / 86400; return [d <= 1 ? "1" : "", d <= 7 ? "7" : "", d <= 30 ? "30" : ""].filter(Boolean); },
     opts: () => [["1", "First seen today"], ["7", "First seen in the last 7 days"], ["30", "First seen in the last 30 days"]] },
   { id: "seen", title: "Inactive", multi: c => { if (c.is_device || c.online || c.conn === "teleport") return []; if (!c.last_seen) return ["never"]; const d = (Date.now() / 1000 - c.last_seen) / 86400; return [d > 30 ? "30" : "", d > 90 ? "90" : "", d > 365 ? "365" : ""].filter(Boolean); },
@@ -1802,7 +1831,45 @@ const HA_RANK = { error: 0, unavailable: 1, partial: 2, disabled: 3, unknown: 4,
 // clients known only through the UniFi integration are just its device trackers – not shown;
 // for UniFi devices (APs, switches, gateway) the UniFi integration is exactly the right link
 const haDoms = (c, d) => c.is_device ? d.domains : d.domains.filter(x => x !== "unifi");
-const haOf = c => (c.mac && state.haByMac?.[c.mac] || []).filter(d => haDoms(c, d).length);
+// ha-match:start – which HA devices belong to which client; same rules as ha_match() in server.py
+// 0 mac: a MAC of the HA device is the client's MAC. Clients without that try, in this order (never a device that already
+// matched by MAC; a device found for two clients counts for neither):
+// a ip: host of the device's configuration URL = client IP or fixed IP (IPv4; exactly one HA device and one client with it)
+// b hostname: shelly…-<12 hex digits> names the base MAC   c mac_offset: wired Espressif = base MAC + 1…3 (Ethernet MAC)
+function haMatchAll(clients, devs) {
+  const v4 = x => /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.test(String(x || "").trim()) && String(x).trim().split(".").every(n => +n <= 255) ? String(x).trim() : "";
+  const host = u => { try { return new URL(String(u || "")).hostname; } catch { return ""; } };
+  const norm = m => { const h = String(m || "").toLowerCase().replace(/[^0-9a-f]/g, ""); return h.length === 12 ? h.match(/../g).join(":") : ""; };
+  const rel = (c, d) => (c.is_device ? d.domains || [] : (d.domains || []).filter(x => x !== "unifi")).length > 0;
+  const byMac = {}, byIp = {};
+  for (const d of devs) { for (const m of d.macs || []) { const k = norm(m); if (k) (byMac[k] ||= []).push(d); } const h = v4(host(d.url)); if (h) (byIp[h] ||= []).push(d); }
+  const ips = c => [...new Set([v4(c.ip), c.use_fixedip ? v4(c.fixed_ip) : ""].filter(Boolean))];
+  const out = {}, used = new Set();
+  for (const c of clients) { const mac = norm(c.mac); const ds = mac ? (byMac[mac] || []).filter(d => rel(c, d)) : []; if (ds.length) { out[mac] = { devs: ds, via: "mac" }; ds.forEach(d => used.add(d)); } }
+  const ipUse = {}; for (const c of clients) for (const ip of ips(c)) ipUse[ip] = (ipUse[ip] || 0) + 1;
+  const free = (c, ds) => (ds || []).filter(d => rel(c, d) && !used.has(d));
+  const found = [];
+  for (const c of clients) {
+    const mac = norm(c.mac); if (!mac || out[mac]) continue;
+    let hit = null;
+    for (const ip of ips(c)) if (ipUse[ip] === 1 && byIp[ip]?.length === 1) { const ds = free(c, byIp[ip]); if (ds.length) { hit = { devs: ds, via: "ip" }; break; } }
+    if (!hit) { const m = /^shelly[a-z0-9]*-([0-9a-f]{12})$/i.exec(String(c.hostname || "").trim()); const ds = m ? free(c, byMac[norm(m[1])]) : []; if (ds.length) hit = { devs: ds, via: "hostname" }; }
+    if (!hit && /espressif/i.test(c.oui || "") && c.conn === "wired") {
+      const last = parseInt(mac.slice(15), 16), pre = mac.slice(0, 15), cand = new Set();
+      for (const k of [1, 2, 3]) if (last - k >= 0) for (const d of free(c, byMac[pre + (last - k).toString(16).padStart(2, "0")])) cand.add(d);
+      if (cand.size === 1) hit = { devs: [...cand], via: "mac_offset" };
+    }
+    if (hit) found.push([mac, hit]);
+  }
+  const count = new Map(); for (const [, h] of found) for (const d of h.devs) count.set(d, (count.get(d) || 0) + 1);
+  for (const [mac, h] of found) if (h.devs.every(d => count.get(d) === 1)) out[mac] = h;
+  return out;
+}
+// ha-match:end
+const HAM = { key: "", map: {} };
+const haMatch = c => { const k = (state.rev || 0) + "|" + (state.haVer || 0); if (HAM.key !== k) { HAM.key = k; HAM.map = haMatchAll(state.clients, state.haDevs || []); } return c.mac ? HAM.map[c.mac] : null; };
+const haOf = c => (haMatch(c)?.devs || []).filter(d => haDoms(c, d).length);
+const HA_VIA = { mac: "MAC address", ip: "IP address (configuration URL in HA)", hostname: "Hostname (contains the MAC)", mac_offset: "Ethernet MAC (MAC − 1 … 3)" };
 const haWorst = ds => ds.reduce((a, d) => (HA_RANK[d.status] ?? 4) < (HA_RANK[a] ?? 9) ? d.status : a, null);
 const brandImg = (dom, size = 18) => /^[a-z0-9_]+$/.test(dom) ? `<img class="brand-ic-img" src="https://brands.home-assistant.io/_/${dom}/icon.png" width="${size}" height="${size}" alt="" title="${dom}" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=&quot;brand-fb&quot; title=&quot;${dom}&quot;>${dom[0].toUpperCase()}</span>'">` : "";
 // the machine Home Assistant runs on: every integration points to it, so CleanUp never renumbers it
@@ -1816,8 +1883,9 @@ const isHaHost = c => {
 };
 const haDot = st => `<span class="ha-dot" style="background:${HA_ST[st]?.[1] || "var(--muted)"}" title="${HA_ST[st]?.[0] || st}"></span>`;
 async function loadHa() {
-  try { const d = await api("api/ha_devices"); const m = {}; for (const x of d.devices || []) for (const mac of x.macs) (m[mac] ||= []).push(x); state.haByMac = m; state.haHost = d.host || { ips: [], macs: [] }; state.haOk = true; }
-  catch { state.haByMac = {}; state.haOk = false; try { state.haHost = await api("api/ha_host"); } catch {} }
+  try { const d = await api("api/ha_devices"); state.haDevs = d.devices || []; state.haHost = d.host || { ips: [], macs: [] }; state.haOk = true; }
+  catch { state.haDevs = []; state.haOk = false; try { state.haHost = await api("api/ha_host"); } catch {} }
+  state.haVer = (state.haVer || 0) + 1; // the matching is computed again
 }
 // columns that show the user's own data (names, notes, networks …) – never translated
 const USER_COLS = new Set(["name", "ip", "fixed_ip", "mac", "oui", "uplink", "fixed_ap_mac", "network_id", "zone", "vno", "essid", "_resNet", "note"]);
@@ -1945,13 +2013,26 @@ function rows() {
 }
 
 // ---------- bulk changes: select several devices in the table or the list, then change them together ----------
-const BULK = { on: false, keys: new Set(), busy: false, rcT: 0 };
+const BULK = { on: false, keys: new Set(), busy: false };
 const bulkDevs = () => state.clients.filter(c => BULK.keys.has(keyOf(c)));
 const bulkCl = cs => cs.filter(c => !c.is_device && c.mac); // the clients a bulk action can change
+// clients whose current address can become their fixed IP: online, no fixed IP yet, the address is in a known network
+// (the override network, if there is one) and not reserved for another client
+// why: the reason a client is left out (shown below the button), "" = it can be fixed
+function bulkFixCheck(cs) {
+  const taken = new Set(state.clients.filter(c => c.use_fixedip && c.fixed_ip).map(c => c.fixed_ip));
+  return bulkCl(cs).map(c => {
+    const n = c.ip ? state.networks.find(x => x.subnet && inSubnet(c.ip, x.subnet)) : null;
+    const why = c.use_fixedip ? "already has a fixed IP" : !c.online || !c.ip ? "offline" : !n ? "address in no known network"
+      : c.vno_id && c.vno_id !== n.id ? "address not in its override network" : taken.has(c.ip) ? "address reserved for another client" : "";
+    return { c, n, why };
+  });
+}
+const bulkFixable = cs => bulkFixCheck(cs).filter(x => !x.why);
 // marks the selection in every view (table, list, tree, graph) – also for screen readers
 function bulkMarks() {
   const on = BULK.on, has = k => BULK.keys.has(k), aria = (el, a, v) => on ? el.setAttribute(a, String(v)) : el.removeAttribute(a);
-  for (const tr of document.querySelectorAll("#tbody tr[data-k]")) { const v = has(tr.dataset.k); tr.classList.toggle("picked", v); aria(tr, "aria-selected", v); }
+  for (const tr of document.querySelectorAll("#tbody tr[data-k]")) tr.classList.toggle("picked", has(tr.dataset.k)); // aria-selected is not valid on plain table rows
   for (const b of document.querySelectorAll("#cardList .lc[data-k]")) { const v = has(b.dataset.k); b.classList.toggle("picked", v); aria(b, "aria-pressed", v); }
   for (const b of document.querySelectorAll("#topoTree [data-ttdev]")) { const c = devByMac(b.dataset.ttdev); b.classList.toggle("picked", !!c && has(keyOf(c))); }
   for (const g of document.querySelectorAll("#relGraph g[data-reln]")) { const c = relDev(g.dataset.reln); g.classList.toggle("picked", !!c && has(keyOf(c))); } // nodes known by IP too
@@ -1986,7 +2067,7 @@ function selPane(on) {
   if (!on) { if (hideSelPane() && !state.sel) d.hidden = true; return; }
   if (pane.hidden) { state.sel = null; markSel(); }
   d.hidden = false; d.querySelector(".tabs").hidden = true; $("#paneInfo").hidden = true; $("#paneEdit").hidden = true; pane.hidden = false;
-  const cs = bulkDevs(), key = [[...BULK.keys].join(","), state.rev, FW.data?.fetched_at || 0, BULK.busy, window.innerWidth > 760].join("|");
+  const cs = bulkDevs(), key = [[...BULK.keys].join(","), state.rev, FW.data?.fetched_at || 0, BULK.busy, window.innerWidth > 760, rows().filter(c => BULK.keys.has(keyOf(c))).length].join("|"); // the last: how many the filters hide
   if (key === SELP.key) return; // same selection and data: keep the open matrix result and the scroll position
   SELP.key = key; d.style.width = "";
   $("#dTitle").textContent = cs.length ? I18N.tr(`${cs.length} selected`) : I18N.tr("Multi-select");
@@ -2015,16 +2096,20 @@ function selPaneHtml(cs) {
   const nets = selCount(cs, c => c.network_id || "", k => `<span translate="no">${esc(netLabel(k) || "–")}</span>`);
   const vno = selCount(cl.filter(c => c.vno_id), c => c.vno_id, k => `<span translate="no">${esc(netLabel(k) || "?")}</span>`);
   const inet = FW.data ? selCount(cl, c => fwInternet(c).lvl, k => I18N.tr(FW_LVL[k]?.[0] || "Unknown")) : [];
-  const fixed = cl.filter(c => c.use_fixedip).length, online = cs.filter(c => c.online).length;
+  const fixed = cl.filter(c => c.use_fixedip).length, online = cs.filter(c => c.online).length, fixable = bulkFixable(cs).length;
   const rc = cs.filter(canReconnect).length, vnoN = cl.filter(c => c.vno_id).length;
   const btn = (act, label, cnt, title) => `<button type="button" class="btn sel-act" data-bulk="${act}" ${!cnt || BULK.busy ? "disabled" : ""} title="${esc(title)}"><span>${label}</span>${cnt != null ? ` <span class="muted">(${cnt})</span>` : ""}</button>`;
   return head + `
-    <div class="card sel-sum"><div class="sel-big"><b>${n}</b> <span>selected</span> <span class="muted">· ${online} <span>online</span> · ${fixed} <span>with fixed IP</span></span></div>
+    <div class="card sel-sum"><div class="sel-big"><b>${n}</b> <span>selected</span> <span class="muted">· ${online} <span>online</span> · ${fixed} <span>with fixed IP</span></span>${(() => { const shown = new Set(rows().map(keyOf)), hid = cs.filter(c => !shown.has(keyOf(c))).length; return hid ? `<div class="sel-hid">${I18N.tr(hid === 1 ? "1 of them is hidden by the filters" : `${hid} of them are hidden by the filters`)}</div>` : ""; })()}</div>
       ${selPills(I18N.tr("Connection"), conn)}${selPills(I18N.tr("Networks"), nets)}${selPills(I18N.tr("Virtual network override"), vno)}${selPills(I18N.tr("Reaches the internet"), inet)}${selDevList(cs)}</div>
     ${selMatrixHtml(cs)}
     <div class="sec-title">Actions</div><div class="sel-acts">
       ${btn("vno", "Override network…", cl.length, "Put the selected clients into a network (VLAN), regardless of WiFi or switch port")}
       ${btn("novno", "Remove override", vnoN, "Switch the virtual network override off")}
+      ${btn("fixip", "Fix current IP", fixable, "Keep the current address of the selected clients as their fixed IP – nothing changes on the devices; tidy up and group them in the IP plan afterwards")}${(() => {
+        const out = bulkFixCheck(cs).filter(x => x.why), by = new Map(); for (const x of out) (by.get(x.why) || by.set(x.why, []).get(x.why)).push(devName(x.c));
+        return out.length ? `<div class="sel-why muted">${[...by].map(([w, ns]) => `<span><span>${w}</span>: <span translate="no">${esc(ns.slice(0, 4).join(", "))}${ns.length > 4 ? ` +${ns.length - 4}` : ""}</span></span>`).join("<br>")}</div>` : "";
+      })()}
       ${btn("unres", "Release fixed IP", fixed, "Remove the fixed IP – the devices get an address from the DHCP pool again")}
       ${btn("note", "Note…", cl.length, "Set the same note for the selected clients")}
       ${btn("rc", "Reconnect WiFi", rc, "Disconnect the selected WiFi clients for a moment so they ask for a new address")}
@@ -2082,13 +2167,15 @@ function bulkAsk(act, cs) {
     d.showModal(); (net ? $("#bulkNet") : $("#bulkNote")).focus();
   });
 }
-async function bulkRun(label, cs, fn) {
+async function bulkRun(label, cs, fn, title) {
   BULK.busy = true; renderBulk();
-  if (!(await autoVersion(`Before bulk change: ${label}`))) { BULK.busy = false; renderBulk(); return; }
-  let ok = 0; const fails = [];
-  for (const c of cs) { try { await fn(c); ok++; } catch (e) { fails.push(`${devName(c)}: ${e.message}`); } }
-  toast(fails.length ? `${ok} changed, ${fails.length} failed – ${fails[0]}` : `${ok} changed`);
-  try { await load(); } finally { BULK.busy = false; renderBulk(); } // the buttons come back with the new data
+  const P = progStart(I18N.tr(title), cs.length); P.phase("Saving a version …");
+  if (!(await autoVersion(`Before bulk change: ${label}`))) { P.abort(I18N.tr("The version could not be saved – nothing was changed.")); BULK.busy = false; renderBulk(); return; }
+  let ok = 0, n = 0;
+  for (const c of cs) { if (P.stopped) break; P.item(++n, cs.length, devName(c)); try { await fn(c); ok++; } catch (e) { P.fail(devName(c), e.message); } P.tick(n, cs.length); }
+  BULK.busy = false; // the buttons come back with the new data
+  await P.finish(progSummary(ok, n - ok, cs.length - n));
+  renderBulk();
 }
 async function bulkAct(act) {
   if (act === "all") { for (const c of rows()) BULK.keys.add(keyOf(c)); renderAll(); return; }
@@ -2097,25 +2184,31 @@ async function bulkAct(act) {
   if (act === "fw") { openWizFor(cl); return; }
   if (act === "rc") {
     const rc = cs.filter(canReconnect); if (!(await askConfirm(I18N.tr("Reconnect WiFi"), I18N.tr(rc.length === 1 ? "The selected WiFi client is disconnected for a moment." : `${rc.length} WiFi clients are disconnected for a moment, one per second.`)))) return;
-    BULK.busy = true; renderBulk(); let ok = 0;
-    for (const c of rc) { try { await api("api/reconnect", { mac: c.mac }); ok++; } catch {} await new Promise(r => setTimeout(r, 1000)); }
-    BULK.busy = false; renderBulk(); toast(`${ok} reconnected`); clearTimeout(BULK.rcT); BULK.rcT = setTimeout(() => load(), 15000); return;
+    BULK.busy = true; renderBulk();
+    const P = progStart(I18N.tr("Reconnect WiFi"), rc.length), r = await reconnectWaves(rc, P); // who frees an address goes first
+    BULK.busy = false; await P.finish(progSummary(r.ok, r.fail, 0, "reconnected"), 15); renderBulk(); return; // the devices need a moment to come back
   }
   if (act === "vno") {
     const nid = await bulkAsk("vno", cl); if (!nid) return;
     const todo = cl.filter(c => !(c.use_fixedip && c._resNet && c._resNet !== nid));
-    await bulkRun("network override", todo, c => api("api/client", clientBody(c, { vno_enabled: true, vno_id: nid })));
+    await bulkRun("network override", todo, c => api("api/client", clientBody(c, { vno_enabled: true, vno_id: nid })), "Override network");
   } else if (act === "novno") {
     const todo = cl.filter(c => !!c.vno_id);
     if (!(await askConfirm(I18N.tr("Remove override"), I18N.tr(todo.length === 1 ? "The virtual network override of the selected client is switched off." : `The virtual network override of ${todo.length} clients is switched off.`)))) return;
-    await bulkRun("remove override", todo, c => api("api/client", clientBody(c, { vno_enabled: false, vno_id: "" })));
+    await bulkRun("remove override", todo, c => api("api/client", clientBody(c, { vno_enabled: false, vno_id: "" })), "Remove override");
+  } else if (act === "fixip") {
+    const todo = bulkFixable(cs), skip = cl.length - todo.length;
+    const msg = (todo.length === 1 ? I18N.tr("The selected client keeps its current address as fixed IP. Nothing changes on the device.") : I18N.tr(`${todo.length} clients keep their current address as fixed IP. Nothing changes on the devices.`))
+      + (skip ? " " + I18N.tr(`${skip} skipped (offline, already fixed, or the address is reserved for another client).`) : "");
+    if (!todo.length || !(await askConfirm(I18N.tr("Fix current IP"), msg))) return;
+    await bulkRun("fix current IPs", todo.map(x => x.c), c => { const n = todo.find(x => x.c === c).n; return api("api/client", clientBody(c, { use_fixedip: true, network_id: n.id, fixed_ip: c.ip })); }, "Fix current IP");
   } else if (act === "unres") {
     const todo = cl.filter(c => c.use_fixedip);
     if (!(await askConfirm(I18N.tr("Release fixed IP"), I18N.tr(todo.length === 1 ? "The fixed IP is removed. Name and note are kept; the device gets an address from the DHCP pool again." : `${todo.length} fixed IPs are removed. Names and notes are kept; the devices get an address from the DHCP pool again.`)))) return;
-    await bulkRun("release fixed IPs", todo, c => api("api/unreserve", { mac: c.mac }));
+    await bulkRun("release fixed IPs", todo, c => api("api/unreserve", { mac: c.mac }), "Release fixed IP");
   } else if (act === "note") {
     const note = await bulkAsk("note", cl); if (note == null) return;
-    await bulkRun("note", cl, c => api("api/client", clientBody(c, { note })));
+    await bulkRun("note", cl, c => api("api/client", clientBody(c, { note })), "Set note");
   }
 }
 $("#paneSel").addEventListener("keydown", e => { const m = (e.key === "Enter" || e.key === " ") && e.target.closest("[data-smx]"); if (m) { e.preventDefault(); selMxOpen(+m.dataset.smx); } });
@@ -2153,7 +2246,8 @@ function seenDiff() {
     if (n[2] && n[2].split("|").some(w => !before.has(w))) d.probs.push(k);
   }
   for (const k of Object.keys(old.dev)) if (!cur.dev[k] && k.includes(":")) d.gone.push(old.dev[k][0]); // older snapshots also stored Teleport rows
-  if (old.fw && cur.fw) { const ids = new Set([...Object.keys(old.fw), ...Object.keys(cur.fw)]); for (const id of ids) if (old.fw[id] !== cur.fw[id]) d.fw++; }
+  const sig = v => { try { const a = JSON.parse(v); if (Array.isArray(a) && a.length === 6) a.splice(3, 1); return JSON.stringify(a); } catch { return v; } }; // older snapshots stored the index too
+  if (old.fw && cur.fw) { const ids = new Set([...Object.keys(old.fw), ...Object.keys(cur.fw)]); for (const id of ids) if ((old.fw[id] && sig(old.fw[id])) !== cur.fw[id]) d.fw++; }
   d.any = d.newDev.length + d.gone.length + d.probs.length + d.fixed.length + d.fw > 0;
   return d;
 }
@@ -2441,6 +2535,10 @@ function cellTipHtml(el) {
     }
     const b = CL.bs?.find(b => b.n.id === n?.id);
     const dc = b?.dynIn.find(c => c.ip === ip);
+    // a free address CleanUp does not hand out: who still uses it
+    const bm = b?.busy.get(x), bc = bm && ![...b.plan.values()].includes(x) ? state.clients.find(c => c.mac === bm) : null;
+    const leaseOver = bc && !bc.online && !bc.use_fixedip && bc.last_seen && bc.last_seen < Date.now() / 1000 - (n?.lease_time || 86400);
+    if (bc && !(CL.compact && (b.fixed.some(f => f.mac === bc.mac) || leaseOver))) chg += `<div class="tt-note"><span>Kept free</span> – <b translate="no">${esc(devName(bc))}</b> ${bc.online ? `<span>uses this address right now</span>` : CL.compact && !bc.use_fixedip ? `<span>may still use this address – its DHCP lease has not run out yet</span> <span class="muted">(${esc(isoDateTime(bc.last_seen))})</span>` : `<span>was seen with this address in the last 14 days and may come back</span> <span class="muted">(${esc(isoDateTime(bc.last_seen))})</span>`}${bc.use_fixedip ? "" : ` · <span>no fixed IP</span>`}<div class="muted"><span>Click to open its settings.</span></div></div>`;
     if (dc) chg += `<div class="tt-cfl"><span class="h">Conflict</span><b translate="no">${esc(dc.name || dc.hostname || dc.mac)}</b> uses this address dynamically but it lies in the new fixed block. It gets a pool address at its next renewal${canReconnect(dc) ? " – or reconnect it now" : ""}.</div>`;
     if (b && CL.m.pool && b.poolChange) { const inNew = x >= b.poolS && x <= b.poolE, inOld = b.p.ps >= 0 && x >= b.p.ps && x <= b.p.pe; if (inNew !== inOld) chg += `<div class="tt-note">${inNew ? "Becomes part of the DHCP pool" : "Leaves the DHCP pool – now in the fixed block"}.</div>`; }
   }
@@ -2538,7 +2636,7 @@ $("#planGridWrap").addEventListener("click", e => {
 
 
 // ---------- CleanUp Proposal ----------
-const CL = { strategy: "ha", end: null, rows: [], m: { move: true, rc: false, pool: true }, tab: "plan", running: false, done: false, confirm: false, ha: null };
+const CL = { strategy: "ha", end: null, rows: [], m: { move: true, rc: false, pool: true }, tab: "plan", running: false, done: false, confirm: false, ha: null, compact: store.get("clCompact", true) };
 const NOT_HA = "Not in Home Assistant";
 const haGroupKey = c => [...new Set(haOf(c).flatMap(d => haDoms(c, d)))].sort()[0] || NOT_HA;
 const groupKey = c => { const v = (c.oui || "").replace(/,?\s*(inc|ltd|llc|gmbh|co|corp|corporation|limited|technology|technologies|electronics|trading)\.?\b.*$/i, "").trim(); return v || (c.name || c.hostname || "Other").split(/[\s_-]/)[0] || "Other"; };
@@ -2546,12 +2644,14 @@ function defaultEnd(p) {
   const first = p.r.start + 1, size = p.r.size, offs = size >= 64 ? [0.39, 0.59, 0.2, 0.78].map(f => Math.round(size * f / (size >= 200 ? 10 : 1)) * (size >= 200 ? 10 : 1)) : [Math.floor(size / 2)];
   const need = p.fixed * 1.5 + 10, pool = Math.max(p.dyn * 3, 30);
   for (const o of offs) { const end = p.r.start + o - 1; if (end - first + 1 >= need && (p.r.end - 1) - end >= pool) return end; }
+  // no layout leaves the ideal pool: the smallest block that holds the fixed IPs, if the pool keeps its minimum (30)
+  for (const o of [...offs].sort((a, b) => a - b)) { const end = p.r.start + o - 1; if (end - first + 1 >= need && (p.r.end - 1) - end >= 30) return end; }
   return p.r.start + offs[0] - 1;
 }
 // UniFi "Auto-Scale Network": UniFi manages subnet and DHCP range itself
 const autoScaleTag = n => n?.auto_scale ? ` <span class="tag as" title="Auto-Scale Network is on in UniFi: UniFi manages subnet and DHCP range itself. CleanUp switches it off when it sets the pool.">Auto-Scale</span>` : "";
 // one network's proposal; end = last address of the fixed block
-function buildCleanFor(n, endX, prev) {
+function buildCleanFor(n, endX, prev, auto = endX == null, tight = false) {
   const p = planNet(n); if (!p) return null;
   const first = p.r.start + 1, last = p.r.end - 1;
   const inNet = x => x >= p.r.start && x <= p.r.end;
@@ -2582,7 +2682,16 @@ function buildCleanFor(n, endX, prev) {
   if (p.gw >= poolS && p.gw <= poolE) { if (p.gw - poolS >= poolE - p.gw) poolE = p.gw - 1; else poolS = p.gw + 1; }
   const inFixed = x => x >= first && x <= end && x !== p.gw;
   const taken = new Set([p.gw, ...devFixed.map(c => ipNum(c.fixed_ip)), ...pinned.map(c => ipNum(c.fixed_ip)), ...statics.map(c => ipNum(c.ip)), ...(state.haHost?.ips || []).map(ipNum)]);
-  const freeFor = (x, c) => !taken.has(x) && x !== p.gw && (!busy.has(x) || busy.get(x) === c.mac);
+  // gapless: an address still used by a device that moves in this run counts as free – as in a second run. If that
+  // device has not renewed yet, UniFi hands the newcomer a pool address for the moment (no duplicate IP); it takes its
+  // new address at its next renewal
+  // only devices that can leave their address now: offline ones and WiFi clients (reconnected); a wired device keeps it
+  // until its DHCP renewal, and UniFi refuses a reservation on an address that is in use (FixedIpAlreadyUsedByClient)
+  const moving = new Set(CL.compact ? movable.filter(c => !c.online || canReconnect(c)).map(c => c.mac) : []);
+  // gapless also uses the last address of an offline client without fixed IP whose lease has expired: back online it must ask
+  // DHCP again and gets another address (a reserved one is never handed to another MAC). Within the lease it might keep using it
+  const leaseGone = new Set(CL.compact ? state.clients.filter(c => !c.online && !c.use_fixedip && !c.is_device && c.last_seen && c.last_seen < Date.now() / 1000 - (n.lease_time || 86400)).map(c => c.mac) : []);
+  const freeFor = (x, c) => !taken.has(x) && x !== p.gw && (!busy.has(x) || busy.get(x) === c.mac || moving.has(busy.get(x)) || leaseGone.has(busy.get(x)));
   // dynamic clients in the new fixed block – they get a pool address at their next renewal (static ones never do)
   const dynIn = state.clients.filter(c => c.online && c.ip && !c.use_fixedip && !isStatic(c) && !(c.is_device && c.dev_ip_mode === "static") && inFixed(ipNum(c.ip)) && !(state.haHost?.ips || []).includes(c.ip));
   const plan = new Map(); let err = clamped && CL.strategy === "pool" ? "The fixed IPs reach too far up – the pool would get too small. Use another strategy." : "";
@@ -2603,7 +2712,7 @@ function buildCleanFor(n, endX, prev) {
     for (const [g, cs] of order) {
       cs.sort((a, b) => (a.name || a.hostname || "").localeCompare(b.name || b.hostname || "", "en", { numeric: true }));
       for (const c of cs) { while (cur <= end && !freeFor(cur, c)) cur++; if (cur > end) { err = "The groups do not fit into the fixed range – raise the limit."; break; } plan.set(c.mac, cur); c._grp = g; taken.add(cur); cur++; }
-      cur = p.r.start + Math.ceil((cur - p.r.start + 1) / 10) * 10;
+      if (!tight) cur = p.r.start + Math.ceil((cur - p.r.start + 1) / 10) * 10; // tight: groups follow each other without the reserve
     }
   }
   for (const c of pinned) plan.set(c.mac, ipNum(c.fixed_ip));
@@ -2613,6 +2722,13 @@ function buildCleanFor(n, endX, prev) {
     err: dhcpOff ? (n.dhcp_relay ? "DHCP is relayed to another server – CleanUp is not possible here." : "The DHCP server of this network is off – CleanUp is not possible here.") : err,
     poolChange: !dhcpOff && (p.ps !== poolS || p.pe !== poolE) };
   b.rows = dhcpOff ? [] : fixed.filter(c => plan.has(c.mac) && plan.get(c.mac) !== ipNum(c.fixed_ip)).map(c => ({ c, b, nip: ipStr(plan.get(c.mac)), grp: CL.strategy === "ha" || CL.strategy === "group" ? c._grp : groupKey(c), sel: prev.get(c.mac) ?? true, status: "chg" }));
+  // when the groups do not fit: an automatic limit is raised in steps of ten (the pool keeps its minimum); at the
+  // highest possible limit the groups are packed without their reserve; only then the proposal fails – with the reason
+  if (b.err && !dhcpOff && CL.strategy !== "pool") {
+    if (auto && !tight && end + 10 <= poolE0 - minPool) return buildCleanFor(n, end + 10, prev, true);
+    if (!tight && (CL.strategy === "ha" || CL.strategy === "group")) { const t = buildCleanFor(n, end, prev, false, true); t.tight = true; return t; }
+    if (end >= poolE0 - minPool) b.err = I18N.tr(`The fixed IPs do not fit below the DHCP pool – it needs at least ${minPool} addresses for ${p.dyn} dynamic clients.`);
+  }
   return b;
 }
 // tidiness after the checked measures of one network
@@ -2628,7 +2744,7 @@ function buildClean() {
   const prev = new Map(CL.rows.map(r => [r.c.mac, r.sel]));
   if (!CL.multi) {
     const b = buildCleanFor(net(PLAN.sel), CL.endSet ? CL.end : null, prev); if (!b) return null;
-    b.inc = true; CL.end = b.end; CL.bs = [b]; CL.rows = b.rows; return b;
+    b.inc = !b.err; CL.end = b.end; CL.bs = [b]; CL.rows = b.err ? [] : b.rows; return b; // a proposal that does not fit is never applied in part
   }
   CL.bs = state.networks.map(n => { const p = planNet(n); if (!p) return null; return buildCleanFor(n, CL.pct ? p.r.start + Math.round(p.r.size * CL.pct / 100) - 1 : null, prev); })
     // only networks with something to tidy: moves, or a pool that currently covers fixed IPs (a mere pool extension is not offered)
@@ -2717,6 +2833,7 @@ function renderClean() {
     $("#clPool").textContent = `.${poolS & 255} – .${poolE & 255}`;
   } else { $("#clPct").value = CL.pct ?? ""; $("#clPct").disabled = CL.running || CL.done; }
   for (const x of document.querySelectorAll("[data-cs]")) x.setAttribute("aria-pressed", String(x.dataset.cs === CL.strategy));
+  $("#clCompact").checked = CL.compact; $("#clCompact").disabled = CL.running || CL.done; $(".cl-gap").hidden = CL.strategy === "pool"; // pool only moves nothing
   const sel = CL.rows.filter(r => r.sel), wifi = sel.filter(r => needsNewIp(r.c, r.nip) && canReconnect(r.c));
   const haHits = sel.filter(r => CL.ha?.has(r.c.mac)).length, fwHits = sel.filter(r => fwIpChange(r.c.fixed_ip, r.nip).some(x => x.lost)).length;
   const pools = inc.filter(b => b.poolChange), dynIn = inc.flatMap(b => b.dynIn), fixedN = inc.reduce((a, b) => a + b.fixed.length, 0);
@@ -2759,17 +2876,18 @@ function renderClean() {
   syncIconBoxes();
   // measures
   const m = (k, title, desc, dis) => `<label class="measure"><input type="checkbox" data-cm="${k}" ${CL.m[k] && !dis ? "checked" : ""} ${dis || CL.running || CL.done ? "disabled" : ""}><span class="h">${title}</span><span class="d">${desc}</span></label>`;
-  const nWifi = wifi.length, nOther = sel.filter(r => needsNewIp(r.c, r.nip) && !canReconnect(r.c)).length;
+  const nWifi = wifi.length, nOther = sel.filter(r => needsNewIp(r.c, r.nip) && !canReconnect(r.c)).length, left = clLeftover(), nLeft = left.length;
   const pins = CL.bs.filter(b => b.inc).flatMap(b => (b.pinned || []).filter(isHaHost));
   const pinIn = pins.some(c => CL.bs.some(b => b.inc && ipNum(c.fixed_ip) >= b.poolS && ipNum(c.fixed_ip) <= b.poolE));
   const pinTxt = pins.length ? ` <b style="color:var(--hab)"><span>Home Assistant host</span> (<span translate="no">${pins.map(c => esc(c.name || c.hostname || c.mac) + ", " + esc(c.fixed_ip)).join("; ")}</span>) <span>keeps its address.</span></b>${pinIn ? ' <span style="color:var(--hab)">It stays inside the DHCP pool as a reservation, so the pool keeps its size.</span>' : ""}` : "";
   const where = multi ? `in ${inc.length} ${inc.length === 1 ? "network" : "networks"}` : `into .${b0.first & 255} – .${b0.end & 255}`;
-  $("#clM1").innerHTML = m("move", `4 · Move ${sel.length} fixed ${sel.length === 1 ? "IP" : "IPs"} ${where}`, CL.rows.length ? `<span>${CL.strategy === "group" ? "Renumbered in blocks per vendor." : CL.strategy === "ha" ? "Renumbered in blocks per Home Assistant integration; devices not in HA come last." : "Only fixed IPs in the future DHCP pool, on the gateway or used twice move; all others keep their address."}</span>${multi ? " <span>Every device stays in its network.</span>" : ""} <span>Untick single devices below.</span>${pinTxt}${haHits ? ` <b style="color:var(--warn)">${haHits} of them ${haHits === 1 ? "is" : "are"} known to Home Assistant</b> – check integrations that are configured with an IP (Shelly, ESPHome, cameras …).` : ""}${fwHits ? ` <b style="color:var(--warn)">${fwHits} of them ${fwHits === 1 ? "is" : "are"} used by IP in firewall policies</b> – <span>update those policies in UniFi after the move (see the notes below).</span>` : ""}` : (CL.strategy === "pool" ? "Pool only: no device changes its address." : "Nothing to move – all fixed IPs already lie in the fixed range.") + pinTxt, !CL.rows.length);
+  $("#clM1").innerHTML = m("move", `4 · Move ${sel.length} fixed ${sel.length === 1 ? "IP" : "IPs"} ${where}`, CL.rows.length ? `<span>${CL.strategy === "group" ? "Renumbered in blocks per vendor." + (CL.bs.some(b => b.inc && b.tight) ? " " + I18N.tr("Not enough room for a reserve after each group – the groups follow each other directly.") : "") : CL.strategy === "ha" ? "Renumbered in blocks per Home Assistant integration; devices not in HA come last." + (CL.bs.some(b => b.inc && b.tight) ? " " + I18N.tr("Not enough room for a reserve after each group – the groups follow each other directly.") : "") : "Only fixed IPs in the future DHCP pool, on the gateway or used twice move; all others keep their address."}</span>${multi ? " <span>Every device stays in its network.</span>" : ""} <span>Untick single devices below.</span>${pinTxt}${haHits ? ` <b style="color:var(--warn)">${haHits} of them ${haHits === 1 ? "is" : "are"} known to Home Assistant</b> – check integrations that are configured with an IP (Shelly, ESPHome, cameras …).` : ""}${fwHits ? ` <b style="color:var(--warn)">${fwHits} of them ${fwHits === 1 ? "is" : "are"} used by IP in firewall policies</b> – <span>update those policies in UniFi after the move (see the notes below).</span>` : ""}` : (CL.strategy === "pool" ? "Pool only: no device changes its address." : "Nothing to move – all fixed IPs already lie in the fixed range.") + pinTxt, !CL.rows.length);
   $("#clMoves").hidden = !CL.rows.length;
   $("#clMV").innerHTML = `<label class="measure"><input type="checkbox" checked disabled><span class="h">1 · Save a version of the current settings</span><span class="d">Always first – undo anytime via <i>Versions › Restore</i>.</span></label>`;
   const cflWifi = dynIn.filter(canReconnect), cflOther = dynIn.length - cflWifi.length;
   $("#clM0").innerHTML = m("rcc", `3 · Reconnect ${cflWifi.length} conflicting Wi-Fi ${cflWifi.length === 1 ? "client" : "clients"}`, dynIn.length ? `${cflWifi.length ? `<b>${cflWifi.map(c => esc(c.name || c.hostname || c.mac)).join(", ")}</b> <span>${cflWifi.length === 1 ? "uses an address in the new fixed block – reconnected after the pool change, it gets a pool address and frees it." : "use addresses in the new fixed block – reconnected after the pool change, they get pool addresses and free them."}</span>` : ""}${cflOther ? ` <span>${cflOther} wired or offline ${cflOther === 1 ? "client keeps its address" : "clients keep their addresses"} until the next DHCP renewal.</span>` : ""}` : "No dynamic client uses an address in the new fixed block.", !cflWifi.length);
-  $("#clM2").innerHTML = m("rc", `5 · Reconnect ${nWifi} moved Wi-Fi ${nWifi === 1 ? "client" : "clients"}`, nWifi ? `So they take the new IP right away (one per second).${nOther ? ` ${nOther} wired or offline ${nOther === 1 ? "device takes" : "devices take"} it at the next DHCP renewal.` : ""}` : "No online Wi-Fi client is affected.", !nWifi || !CL.m.move);
+  $("#clM2").innerHTML = m("rc", `5 · Reconnect ${nWifi} moved Wi-Fi ${nWifi === 1 ? "client" : "clients"}`, (nWifi ? `So they take the new IP right away (one per second).${nOther ? ` ${nOther} wired or offline ${nOther === 1 ? "device takes" : "devices take"} it at the next DHCP renewal.` : ""}` : nLeft ? "" : "No online Wi-Fi client is affected.")
+    + (nLeft ? ` <span class="cl-left"><span>${I18N.tr(nLeft === 1 ? "Also 1 WiFi client whose fixed IP is already set but that still uses its old address (e.g. after an interrupted run):" : `Also ${nLeft} WiFi clients whose fixed IP is already set but that still use their old address (e.g. after an interrupted run):`)}</span> <b translate="no">${left.slice(0, 8).map(c => esc(devName(c))).join(", ")}${nLeft > 8 ? ` +${nLeft - 8}` : ""}</b></span>` : ""), !(nWifi && CL.m.move) && !nLeft);
   // network facts the pool step has to mention
   const incB = CL.bs.filter(b => b.inc), nm = c => `<span translate="no">${esc(c.name || c.hostname || c.mac)}</span>`;
   const stInPool = incB.flatMap(b => b.staticInPool), haNoRes = [...new Set(incB.flatMap(b => b.haNoRes))], clampedB = incB.filter(b => b.clamped && CL.strategy !== "pool");
@@ -2792,15 +2910,17 @@ function renderClean() {
   all.disabled = !vis.length; all.checked = vis.length > 0 && nS === vis.length; all.indeterminate = nS > 0 && nS < vis.length;
   // footer
   const cflWifi2 = CL.m.rcc ? dynIn.filter(canReconnect) : [];
-  const btn = $("#clApply"), todo = (CL.m.move ? sel.length : 0) + (CL.m.pool ? pools.length : 0);
+  const btn = $("#clApply"), todo = (CL.m.move ? sel.length : 0) + (CL.m.pool ? pools.length : 0) + (CL.m.rc ? clLeftover().length : 0); // reconnecting leftovers alone is a run too
   const steps = ["save a version of the current settings", CL.m.pool && pools.length ? `change the DHCP ${pools.length === 1 ? "pool" : "pools"} (${pools.map(b => `${b.n.name} ${poolTxt(b.poolS, b.poolE)}`).join(" · ")})` : "",
     cflWifi2.length ? `reconnect ${cflWifi2.length} conflicting Wi-Fi ${cflWifi2.length === 1 ? "client" : "clients"}` : "",
     CL.m.move && sel.length ? `move ${sel.length} fixed ${sel.length === 1 ? "IP" : "IPs"}` : "",
-    CL.m.move && CL.m.rc && wifi.length ? `reconnect ${wifi.length} moved Wi-Fi ${wifi.length === 1 ? "client" : "clients"}` : ""].filter(Boolean);
+    CL.m.move && CL.m.rc && wifi.length ? `reconnect ${wifi.length} moved Wi-Fi ${wifi.length === 1 ? "client" : "clients"}` : "",
+    CL.m.rc && clLeftover().length ? `reconnect ${clLeftover().length} WiFi ${clLeftover().length === 1 ? "client" : "clients"} still on an old address` : ""].filter(Boolean);
   if (CL.done) { btn.textContent = "Close"; btn.disabled = false; }
   else if (CL.confirm) { btn.textContent = CL.running ? "Applying …" : "Confirm & apply"; btn.disabled = CL.running; }
   else {
-    const parts = [CL.m.move && sel.length ? `${sel.length} ${sel.length === 1 ? "move" : "moves"}` : "", CL.m.pool && pools.length ? (pools.length > 1 ? `${pools.length} pool changes` : "pool change") : ""].filter(Boolean);
+    const parts = [CL.m.move && sel.length ? `${sel.length} ${sel.length === 1 ? "move" : "moves"}` : "", CL.m.pool && pools.length ? (pools.length > 1 ? `${pools.length} pool changes` : "pool change") : "",
+      CL.m.rc && clLeftover().length ? `${clLeftover().length} ${clLeftover().length === 1 ? "reconnect" : "reconnects"}` : ""].filter(Boolean);
     btn.textContent = parts.length ? "Apply " + parts.join(" + ") + " …" : "Nothing to apply"; btn.disabled = !todo || !!errs.length;
   }
   if (CL.result && (CL.running || CL.done)) {
@@ -2816,10 +2936,18 @@ function renderClean() {
 async function runMoves(items, held, onDone) {
   let pending = [...items];
   const put = (it, ip) => api("api/client", clientBody(it.c, { use_fixedip: true, fixed_ip: ip, network_id: it.netId }));
+  const parked = new Set(), nameOf = mac => { const c = state.clients.find(q => q.mac === mac); return c ? c.name || c.hostname || mac : mac; };
   while (pending.length) {
     const ready = pending.filter(it => !held.has(it.ip) || held.get(it.ip) === it.c.mac);
-    if (!ready.length) { // cycle: park the first device on an address nobody uses or plans
-      const it = pending[0], p = planNet(net(it.netId)), planned = new Set(pending.map(q => q.ip)), busy = it.b?.busy || new Map();
+    if (!ready.length) {
+      // an address held by a device that does not move (e.g. its own move failed): parking cannot help – report it
+      const movers = new Set(pending.map(q => q.c.mac)), blocked = pending.filter(it => !movers.has(held.get(it.ip)));
+      if (blocked.length) { for (const it of blocked) onDone(it, false, I18N.tr(`${it.ip} is still reserved for ${nameOf(held.get(it.ip))}`)); pending = pending.filter(it => !blocked.includes(it)); continue; }
+      // a real cycle (A wants B's address, B wants A's): park one device once on a free address
+      const it = pending.find(q => !parked.has(q));
+      if (!it) { for (const q of pending) onDone(q, false, I18N.tr("Could not resolve the swap")); break; }
+      parked.add(it);
+      const p = planNet(net(it.netId)), planned = new Set(pending.map(q => q.ip)), busy = it.b?.busy || new Map();
       let viaTmp = null;
       for (let x = p.r.end - 1; x > p.r.start; x--) { const ip = ipStr(x); if (x !== p.gw && !held.has(ip) && !planned.has(ip) && !busy.has(x)) { viaTmp = ip; break; } }
       if (!viaTmp) { for (const q of pending) onDone(q, false, "No free address to resolve the swap"); break; }
@@ -2846,40 +2974,98 @@ async function applyClean() {
   const conflicts = CL.m.rcc ? inc.flatMap(b => b.dynIn).filter(canReconnect) : [];
   const todo = CL.m.move ? CL.rows.filter(r => r.sel && r.status === "chg") : [];
   CL.running = true; CL.result = { steps: [], problems: [] }; renderClean();
-  if (!await autoVersion(CL.multi ? `Before cleanup of ${inc.length} networks` : `Before cleanup of ${inc[0].n.name}`)) { CL.running = false; CL.confirm = false; CL.frozen = false; CL.result = null; renderClean(); return; }
+  // the popup: what is done, what runs now, what comes next
+  const P = CL.P = progStart(I18N.tr("CleanUp"), todo.length);
+  $("#progStop").hidden = true; // the steps depend on each other – no stop in the middle (Undo is offered at the end)
+  const ST = { ver: 0, pool: 1, gw: 2, cfl: 3, move: 4, rc: 5, move2: 6, check: 7 };
+  P.plan(["Save a version of the current settings", pools.length ? `Change ${pools.length} DHCP ${pools.length === 1 ? "pool" : "pools"}` : "Change DHCP pools", "Wait for the gateway to apply the new pool",
+    "Reconnect conflicting WiFi clients", `Move ${todo.length} fixed ${todo.length === 1 ? "IP" : "IPs"}`, "Reconnect moved WiFi clients", "Move the fixed IPs whose address was still in use", "Check the new addresses"]);
+  P.begin(ST.ver);
+  if (!await autoVersion(CL.multi ? `Before cleanup of ${inc.length} networks` : `Before cleanup of ${inc[0].n.name}`)) { P.end(ST.ver, "", "bad"); P.abort(I18N.tr("The version could not be saved – nothing was changed.")); CL.running = false; CL.confirm = false; CL.frozen = false; CL.result = null; renderClean(); return; }
+  P.end(ST.ver);
   const R = CL.result, J = CL.journal = { pools: [], moves: [] };
   const step = (txt, cls = "ok") => { R.steps.push({ txt, cls }); renderClean(); };
   // 1 · pools first – if one fails nothing else is changed
+  if (pools.length) P.begin(ST.pool); else P.skip(ST.pool);
   for (const b of pools) {
     try { const r = await api("api/pool", { network_id: b.n.id, start: ipStr(b.poolS), stop: ipStr(b.poolE) }); J.pools.push({ id: b.n.id, name: b.n.name, start: r.before?.[0] || b.n.dhcp_start, stop: r.before?.[1] || b.n.dhcp_stop, auto: !!r.auto_scale_before }); }
     catch (e) { R.problems.push(`Pool change in ${b.n.name} failed: ${e.message}`); R.aborted = true; break; }
   }
   if (J.pools.length) step(`${J.pools.length}/${pools.length} DHCP ${pools.length === 1 ? "pool" : "pools"} changed`);
+  if (pools.length) P.end(ST.pool, I18N.tr(`${J.pools.length} of ${pools.length} changed`), R.aborted ? "bad" : "done");
   if (R.aborted) { step("Stopped – no fixed IP was changed.", "bad"); return finishClean(); }
-  if (J.pools.length) { step("Waiting for the gateway to apply the new pool …", "muted"); const ok = await waitGateway(); R.steps.pop(); step(ok ? "Gateway has applied the new pool" : "Gateway did not report ready within 90 s – continuing", ok ? "ok" : "warn"); }
+  if (J.pools.length) { P.begin(ST.gw); step("Waiting for the gateway to apply the new pool …", "muted"); const ok = await waitGateway(); R.steps.pop(); step(ok ? "Gateway has applied the new pool" : "Gateway did not report ready within 90 s – continuing", ok ? "ok" : "warn"); P.end(ST.gw, ok ? "" : I18N.tr("no answer within 90 s – continuing"), ok ? "done" : "warn"); } else P.skip(ST.gw);
   // 2 · conflicting dynamic clients get a pool address and free theirs
-  if (conflicts.length) { const r = await reconnectAll(conflicts); step(`${r.ok} conflicting ${r.ok === 1 ? "client" : "clients"} reconnected`); await sleep(8000); }
-  // 3 · moves
+  if (conflicts.length) { P.begin(ST.cfl); const r = await reconnectAll(conflicts, P); step(`${r.ok} conflicting ${r.ok === 1 ? "client" : "clients"} reconnected`); P.phase("Waiting for them to get a pool address …"); await sleep(8000); P.end(ST.cfl, `${r.ok} / ${conflicts.length}`); } else P.skip(ST.cfl);
+  // 3 · moves – UniFi refuses a fixed IP that another client uses right now (FixedIpAlreadyUsedByClient). Those moves
+  // wait for a second pass, after the WiFi clients have been reconnected and have left their old addresses
   $("#clProg").hidden = !todo.length; let i = 0;
   const held = new Map(state.clients.filter(c => c.use_fixedip && c.fixed_ip).map(c => [c.fixed_ip, c.mac]));
   const items = todo.map(r => ({ r, c: r.c, ip: r.nip, from: r.c.fixed_ip, netId: r.b.n.id, b: r.b, back: { ip: r.c.fixed_ip, netId: r.c._resNet || r.b.n.id } }));
-  await runMoves(items, held, (it, ok, msg) => {
+  let used = new Map(state.clients.filter(c => c.online && c.ip).map(c => [c.ip, c.mac]));
+  const free = it => !used.has(it.ip) || used.get(it.ip) === it.c.mac;
+  const now = items.filter(free), later = items.filter(it => !free(it));
+  const who = ip => { const c = state.clients.find(q => q.mac === used.get(ip)); return c ? devName(c) : ip; };
+  const onMove = (it, ok, msg) => {
+    if (!ok && /FixedIpAlreadyUsedByClient/i.test(msg || "")) msg = I18N.tr(`${it.ip} is still used by ${who(it.ip)} – CleanUp can move it once that device has left the address`);
     it.r.status = ok ? "ok" : "fail"; it.r.result = msg || "";
-    if (ok) J.moves.push(it);
+    if (ok) J.moves.push(it); else P.fail(it.c.name || it.c.mac, msg || "");
     $("#clProg i").style.width = (++i / todo.length * 100) + "%";
-  });
+    P.item(Math.min(i + 1, todo.length), todo.length, i < todo.length ? (items[i]?.c.name || items[i]?.c.mac || "") + " → " + (items[i]?.ip || "") : ""); P.tick(i, todo.length);
+  };
+  if (now.length) { P.begin(ST.move); await runMoves(now, held, onMove); P.end(ST.move, `${J.moves.length} / ${now.length}`, J.moves.length === now.length ? "done" : "warn"); } else P.skip(ST.move);
+  // 4 · moved Wi-Fi clients (and those still on an old address) pick up their fixed IP right away
+  const reconnectMoved = async (moved, withLeft) => {
+    const wifi = moved.filter(r => needsNewIp(r.c, r.nip) && canReconnect(r.c)).map(r => r.c);
+    const left = withLeft && CL.m.rc ? clLeftover(new Set(J.moves.map(it => it.c.mac).concat(later.map(it => it.c.mac)))) : [];
+    const all = [...(CL.m.rc ? wifi : []), ...left];
+    return all.length ? { n: all.length, r: await reconnectWaves(all, P) } : null;
+  };
+  const first = J.moves.map(it => it.r);
+  P.begin(ST.rc);
+  // UniFi provisions the changed reservations to the gateway – a client reconnected before that gets its old address again
+  if (J.moves.length) { P.phase("Waiting for the gateway to apply the new reservations …"); await waitGateway(); }
+  const rc1 = await reconnectMoved(first, true);
+  if (rc1) { step(`${rc1.r.ok} moved Wi-Fi ${rc1.r.ok === 1 ? "client" : "clients"} reconnected`); P.end(ST.rc, `${rc1.r.ok} / ${rc1.n}`); } else P.skip(ST.rc);
+  // 5 · second pass: the addresses the reconnected clients have left. Up to three rounds – a WiFi client that still sits
+  // on its old address (some take their time) is reconnected once more before the next round
+  if (later.length) {
+    P.begin(ST.move2);
+    const n0 = J.moves.length; let rest = later, rcN = 0;
+    for (let round = 1; round <= 3 && rest.length; round++) {
+      for (let t = 15; t > 0; t--) { P.phase(`Waiting for the devices to leave their old addresses … ${t} s`); await sleep(1000); }
+      let snap = null;
+      try { snap = await api("api/snapshot"); used = new Map(snap.clients.filter(c => c.online && c.ip).map(c => [c.ip, c.mac])); held.clear(); for (const c of snap.clients) if (c.use_fixedip && c.fixed_ip) held.set(c.fixed_ip, c.mac); } catch {} // the reservations as they are now – no stale entries
+      const go = rest.filter(free), n1 = J.moves.length;
+      if (go.length) await runMoves(go, held, onMove);
+      const moved = J.moves.slice(n1).map(it => it.r);
+      if (moved.length) { P.phase("Waiting for the gateway to apply the new reservations …"); await waitGateway(); }
+      const rc = moved.length ? await reconnectMoved(moved, false) : null; rcN += rc?.r.ok || 0;
+      rest = rest.filter(it => !go.includes(it));
+      if (!rest.length || round === 3) break;
+      // whoever still blocks: a WiFi client with its own fixed IP elsewhere is reconnected again
+      const blockers = [...new Set(rest.map(it => used.get(it.ip)))].map(m => snap?.clients.find(c => c.mac === m)).filter(c => c && c.online && c.use_fixedip && c.fixed_ip && c.fixed_ip !== c.ip && canReconnect(c));
+      if (blockers.length) { rcN += (await reconnectAll(blockers, P)).ok; }
+    }
+    for (const it of rest) onMove(it, false, I18N.tr(`${it.ip} is still used by ${who(it.ip)} – CleanUp can move it once that device has left the address`));
+    const second = J.moves.length - n0;
+    P.end(ST.move2, `${second} / ${later.length}${rcN ? ` · ${I18N.tr(`${rcN} reconnected`)}` : ""}`, second === later.length ? "done" : "warn");
+  } else P.skip(ST.move2);
   if (todo.length) step(`${J.moves.length}/${todo.length} fixed ${todo.length === 1 ? "IP" : "IPs"} moved`, J.moves.length === todo.length ? "ok" : "warn");
   for (const r of todo.filter(r => r.status === "fail")) R.problems.push(`${r.c.name || r.c.mac}: ${r.result}`);
-  // 4 · moved Wi-Fi clients pick up their new fixed IP right away
   const moved = J.moves.map(it => it.r), wifi = moved.filter(r => needsNewIp(r.c, r.nip) && canReconnect(r.c));
-  if (CL.m.rc && wifi.length) { const r = await reconnectAll(wifi.map(r => r.c)); step(`${r.ok} moved Wi-Fi ${r.ok === 1 ? "client" : "clients"} reconnected`); }
   // 5 · check what the clients really use now
-  if (moved.length) { step("Checking the new addresses …", "muted"); await verifyMoves(moved, wifi.length ? 3 : 1); R.steps.pop(); }
+  if (moved.length) { P.begin(ST.check); step("Checking the new addresses …", "muted"); await verifyMoves(moved, wifi.length ? 3 : 1, P); R.steps.pop(); const nw = moved.filter(r => r.verify === "new").length; P.end(ST.check, I18N.tr(`${nw} of ${moved.length} already use their new IP`)); } else P.skip(ST.check);
   return finishClean();
 }
-async function verifyMoves(rows, rounds) {
+// WiFi clients of the included networks whose fixed IP is already set but that still use another address (e.g. an
+// interrupted CleanUp) – reconnected in step 5 so they take it now
+function clLeftover(skip = new Set(CL.rows.filter(r => r.sel).map(r => r.c.mac))) {
+  return (CL.bs || []).filter(b => b.inc).flatMap(b => b.fixed).filter(c => c.online && c.use_fixedip && c.ip && c.ip !== c.fixed_ip && canReconnect(c) && !skip.has(c.mac));
+}
+async function verifyMoves(rows, rounds, P) {
   for (let k = 0; k < rounds; k++) {
-    await sleep(k ? 15000 : 10000);
+    for (let t = k ? 15 : 10; t > 0; t--) { P?.phase(`Next check in ${t} s (round ${k + 1} of ${rounds}) …`); P?.tick(k + (1 - t / (k ? 15 : 10)), rounds); await sleep(1000); }
     let d; try { d = await api("api/snapshot"); } catch { return; }
     const by = new Map(d.clients.map(c => [c.mac, c]));
     for (const r of rows) {
@@ -2902,7 +3088,9 @@ function finishClean() {
     for (const r of rows.filter(r => r.verify === "pool")) R.problems.push(`${r.c.name || r.c.mac} got a pool address (${r.nowIp}) instead of ${r.nip} – its new address was probably still leased to another device. It takes ${r.nip} at its next renewal.`);
   }
   CL.running = false; CL.confirm = false; CL.done = true; renderClean();
-  setTimeout(() => load(), 3000);
+  const P = CL.P; CL.P = null;
+  if (P) { R.problems.forEach(t => P.fail("", t)); P.finish(R.aborted ? I18N.tr("Stopped – see the result below.") : I18N.tr("Done – the result and Undo are below the proposal.")); }
+  else setTimeout(() => load(), 3000);
 }
 // undo a CleanUp run: pools back, fixed IPs back (same safe order), moved Wi-Fi clients reconnected
 async function rollbackClean() {
@@ -2930,6 +3118,7 @@ $("#clEnd").addEventListener("change", e => { unconfirm(); const p = CL.b?.p; if
 $("#clEndAuto").addEventListener("click", () => { if (CL.running || CL.done) return; unconfirm(); CL.endSet = false; renderClean(); });
 $("#clPct").addEventListener("change", e => { unconfirm(); if (CL.running || CL.done) return; const v = +e.target.value; CL.pct = e.target.value === "" ? null : Math.min(90, Math.max(10, v || 40)); renderClean(); });
 $("#clGrid").addEventListener("change", e => { const id = e.target.dataset?.cn; if (id == null || CL.running || CL.done) return; unconfirm(); CL.inc[id] = e.target.checked; CL.played = true; renderClean(); });
+$("#clCompact").addEventListener("change", e => { if (CL.running || CL.done) return; unconfirm(); CL.compact = e.target.checked; store.set("clCompact", CL.compact); CL.rows = []; renderClean(); });
 document.querySelectorAll("[data-cs]").forEach(x => x.addEventListener("click", () => { if (CL.running || CL.done) return; unconfirm(); CL.strategy = x.dataset.cs; CL.rows = []; renderClean(); }));
 $("#clPreview").addEventListener("change", e => { CL.preview = e.target.checked; CL.played = false; renderClean(); });
 $("#planClean").addEventListener("change", e => { const k = e.target.dataset?.cm; if (k) { unconfirm(); CL.m[k] = e.target.checked; CL.played = true; renderClean(); } });
@@ -2937,7 +3126,12 @@ $("#cgPlay").addEventListener("click", () => cgEach((s2, w) => { drawArrows(s2, 
 const cgEach = fn => { const sel = CL.rows.filter(r => r.sel); for (const w of document.querySelectorAll("#clGrid .cg-wrap")) fn(sel.filter(r => r.b.n.id === w.dataset.netid), w); };
 $("#clGrid").addEventListener("click", e => {
   const d = e.target.closest(".pc[data-mac]"), c = d?.dataset.mac && state.clients.find(x => x.mac === d.dataset.mac);
-  if (c) openPanel(c); // the proposal stays open next to the detail panel
+  if (c) { openPanel(c); return; } // the proposal stays open next to the detail panel
+  // a free address the proposal keeps free: open the settings of the device that still uses it
+  const f = e.target.closest(".pc[data-ip]"); if (!f) return;
+  const x = ipNum(f.dataset.ip), n = state.networks.find(q => q.subnet && inSubnet(f.dataset.ip, q.subnet)), b = CL.bs?.find(b => b.n.id === n?.id);
+  const bc = b?.busy.get(x) && state.clients.find(q => q.mac === b.busy.get(x));
+  if (bc) openPanel(bc, "edit");
 });
 // redraw the arrows whenever the grid changes size (window, detail panel, filter pane)
 new ResizeObserver(() => { if (!(isPlan() && PLAN.tab === "clean" && CL.tab === "chg")) return;
@@ -3009,6 +3203,7 @@ async function load() {
     if (state.sel) { const again = state.clients.find(c => keyOf(c) === keyOf(state.sel)); again ? (state.sel = again, renderInfo()) : closePanel(); }
   } catch (e) {
     $("#banner").innerHTML = `<b>Could not load data:</b> ${esc(e.message)}` + (e.hint ? `<div class="banner-hint"><b>Hint:</b> ${esc(e.hint)}</div>` : "") +
+      (e.cert ? `<div class="banner-hint cert-chg"><div><span>Previous certificate</span> <code translate="no">${esc(e.cert.old)}</code></div><div><span>New certificate</span> <code translate="no">${esc(e.cert.new)}</code></div><button type="button" class="btn" id="certTrust" data-fp="${esc(e.cert.new)}">Trust the new certificate</button></div>` : "") +
       `<div class="banner-hint muted">After changing the configuration, restart the app and press Refresh. Details are in the app log.</div>`;
     $("#banner").hidden = false;
   }
@@ -3373,7 +3568,7 @@ function fwInfoHtml(c) {
   const paused = fwPausedEffects(c), changing = paused.filter(x => x.now.lvl !== x.then.lvl), still = paused.filter(x => x.now.lvl === x.then.lvl && x.named);
   return `<details class="fw-info" id="fwInfo"${store.get("fwInfoOpen", false) ? " open" : ""}><summary class="sec-title fi-sum"><span>Firewall</span><span class="fm-chev" aria-hidden="true">▾</span></summary><div class="card fw-card">
     <dl class="kv" style="margin:0"><dt>Zone</dt><dd>${z ? `<button type="button" class="link" data-fwzone="${esc(z.id)}" translate="no" title="Open the zone in the firewall view">${esc(z.name)}</button>` : `<span class="muted">unknown</span>`}</dd>
-    <dt>Device type</dt><dd>${cl ? `<span title="${esc(cl.why.join("\n"))}">${esc(cl.p.name)}</span> <span class="muted">(${cl.set ? "set by you" : fwConfTxt(cl.conf)})</span>` : `<span class="muted">not recognised</span>`}</dd></dl>
+    <dt>Device type</dt><dd>${cl ? `<span title="${esc(cl.why.join("\n"))}">${esc(cl.p.name)}</span> <span class="muted">(<span>${cl.set ? "set by you" : fwConfTxt(cl.conf)}</span>)</span>` : `<span class="muted">not recognised</span>`}</dd></dl>
     ${eff.length ? `<div class="fw-strips">${strip("out", "Reaches")}${strip("in", "Reachable from")}</div>` : ""}
     ${d?.f.length ? `<div class="fw-finds">${d.f.map(f => `<span class="fa-f ${f.sev}">${f.html}</span>`).join("")}</div>` : ""}
     ${eff.length ? `<div class="sec-sub">What applies to this client</div><div class="imp-table fw-eff"><table><thead><tr><th>Zone</th><th>Client → zone</th><th>Zone → client</th></tr></thead><tbody>${eff.map(x => `<tr${x.z.id === z.id ? ' class="own"' : ""}><td><span class="zchip" translate="no">${esc(x.z.name)}</span>${x.z.id === z.id ? ` <span class="muted">(own)</span>` : ""}</td><td>${cell(x.out)}</td><td>${cell(x.inc)}</td></tr>`).join("")}</tbody></table></div><p class="hint" style="margin:6px 0 0">The first matching rule decides (UniFi's order). The zone defaults are the built-in rules at the end.</p>` : ""}
@@ -3681,7 +3876,7 @@ function fwClassify(c) {
     const pt = (m.port || []).find(x => open.includes(x)); if (pt) hit(0.6, `Port ${pt} open`);
     if (m.host && c.hostname && m.host.test(c.hostname)) hit(0.6, `Hostname “${c.hostname}”`);
     if (m.host && c.name && m.host.test(c.name)) hit(0.45, `Name “${c.name}”`);
-    if (m.chip && /espressif/i.test(vendor) && why.length) hit(0.25, "ESP chip (Espressif)");
+    if (m.chip && /espressif/i.test(vendor) && why.length) hit(0.25, I18N.tr("ESP chip (Espressif)"));
     if (m.vendor && m.vendor.test(vendor)) hit(0.35, `Vendor ${vendor}`);
     if (m.random && isRandomMac(c.mac)) hit(0.3, "Private (random) MAC");
     const conf = 1 - miss; if (conf > (best?.conf || 0)) best = { p, conf, why };
@@ -4214,9 +4409,9 @@ const fwTidyAllCalc = () => { const ts = fwZones().map(z => fwTidy(z.id)), n = t
 // "TCP 80,443", "UDP 123 → 3 Domains", "all" – what a rule lets through or blocks
 function fwPortLabel(p) {
   const proto = fwProto(p), port = fwPortText(p.destination), dt = fwTarget(p.destination);
-  let w = proto === "All" && port === "Any" ? "all" : `${proto === "All" ? "" : proto + " "}${port === "Any" ? "" : port}`.trim();
+  let w = proto === "All" && port === "Any" ? I18N.tr("all") : `${proto === "All" ? "" : proto + " "}${port === "Any" ? "" : port}`.trim();
   if (dt !== "ANY") w += ` → ${fwEpText(p.destination).txt}`;
-  if (fwTarget(p.source) !== "ANY") w += ` (${fwEpText(p.source).txt})`;
+  if (fwTarget(p.source) !== "ANY") w += ` (${I18N.tr(fwEpText(p.source).txt)})`;
   return w;
 }
 const fwPortsSum = (ps, max = 3) => { const l = [...new Set(ps.map(fwPortLabel))]; return l.slice(0, max).join(" · ") + (l.length > max ? ` · +${l.length - max}` : ""); };
@@ -4398,7 +4593,7 @@ function relDraw() {
     const shape = k === "inet" ? `<rect class="core" x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" rx="4"/>` : `<circle class="core" r="${r.toFixed(1)}"/>`;
     return `<g class="rel-n nk-${k}" data-reln="${esc(n)}" tabindex="0" role="button" aria-label="${esc(relLabel(n))}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><title>${esc([relLabel(n), relIp(n), s].filter(Boolean).join(" · "))}</title>${shape}${G.icon(n, r)}<text class="rel-l" x="${(r + 5).toFixed(1)}" y="${s ? -1 : 4}" translate="no">${esc(lbl(n))}</text>${s ? `<text class="rel-s" x="${(r + 5).toFixed(1)}" y="11" translate="no">${esc(s)}</text>` : ""}</g>`;
   };
-  box.innerHTML = `<svg class="rel-svg${REL.labels ? "" : " no-lbl"}" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Network topology"><rect class="rel-bg" width="${W}" height="${H}"/><g class="rel-vp" transform="translate(${v.x.toFixed(1)},${v.y.toFixed(1)}) scale(${v.k.toFixed(3)})">
+  box.innerHTML = `<svg class="rel-svg${REL.labels ? "" : " no-lbl"}" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="group" aria-label="Network topology"><rect class="rel-bg" width="${W}" height="${H}"/><g class="rel-vp" transform="translate(${v.x.toFixed(1)},${v.y.toFixed(1)}) scale(${v.k.toFixed(3)})">
     ${list.map(line).join("")}
     ${nodes.map(node).join("")}</g></svg><div class="rel-zoom"><button type="button" class="btn sm" data-relzoom="in" title="Zoom in">+</button><button type="button" class="btn sm" data-relzoom="out" title="Zoom out">−</button><button type="button" class="btn sm" data-relzoom="auto" title="Auto zoom – show everything"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button><button type="button" class="btn sm" data-relzoom="fit" title="Reset the view and the layout">⟲</button><button type="button" class="btn sm" data-relzoom="labels" aria-pressed="${REL.labels}" title="${REL.labels ? "Hide labels" : "Show labels"}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg></button></div>`;
   const byKey = new Map(list.map(e => [e.a + "|" + e.b, e]));
@@ -4591,8 +4786,8 @@ function setTab(t) {
 function openPanel(c, tab) {
   hideSelPane();
   if (state.returnTo && c?.mac !== state.returnMac) state.returnTo = null; // user moved on to another device
-  closeCols(); state.sel = c; $("#detail").hidden = false; $("#side").classList.remove("open");
-  $("#dTitle").textContent = c ? (c.name || c.hostname || c.mac || "Client") : "New reservation";
+  $("#colPanel").hidden = true; state.sel = c; $("#detail").hidden = false; $("#side").classList.remove("open"); // not closeCols(): it would bring the selection pane back
+  $("#dTitle").textContent = c ? (c.name || c.hostname || c.mac || "Client") : I18N.tr("New reservation"); // the title is not translated (device names)
   $("#tabInfo").hidden = !c;
   if (c) renderInfo();
   fillForm(c);
@@ -4658,11 +4853,11 @@ function renderInfo() {
       ${kv("Note", esc(c.note))}
     </dl></div>
     ${webIp(c) ? `<div class="openrow"><a class="btn primary" href="http://${esc(webIp(c))}/" target="_blank" rel="noopener noreferrer" title="Open the device's web interface in a new tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open http://${esc(webIp(c))}</a><a class="btn" href="https://${esc(webIp(c))}/" target="_blank" rel="noopener noreferrer" title="Open with HTTPS">HTTPS</a></div>${!c.online ? `<p class="hint">The device is offline – the page may not load.</p>` : ""}` : ""}
-    ${c.mac && !c.is_device && c.conn === "wired" && !c.online ? `<button class="btn" type="button" id="btnWol" style="width:100%"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px;margin-right:6px"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>Wake on LAN</button>` : ""}
+    ${c.mac && !c.is_device && (c.conn === "wired" || c.conn === "unknown") && !c.online ? `<button class="btn" type="button" id="btnWol" style="width:100%"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px;margin-right:6px"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>Wake on LAN</button>` : ""}
     ${haOf(c).length ? `<div class="sec-title">Home Assistant</div><div class="card ha-card">${haOf(c).map(d => `<div class="ha-row">
         <span class="ha-logos">${haDoms(c, d).map(x => brandImg(x, 28)).join("")}</span>
         <div class="ha-info"><b>${esc(d.name_by_user || d.name)}</b><span class="muted">${esc(haDoms(c, d).join(", "))}${d.area ? " · " + esc(d.area) : ""}</span><span>${haDot(d.status)} ${esc(HA_ST[d.status]?.[0] || d.status)}</span>${d.status === "partial" && d.unavailable?.length ? `<details class="ha-unav"><summary>${d.unavailable.length} unavailable ${d.unavailable.length === 1 ? "entity" : "entities"}</summary>${d.unavailable.map(e => `<code>${esc(e)}</code>`).join("")}</details>` : ""}</div>
-        <a class="btn" href="/config/devices/device/${encodeURIComponent(d.id)}" target="_blank" rel="noopener" title="Open this device in Home Assistant (new tab)">Open in HA ↗</a></div>`).join("")}</div>` : ""}
+        <a class="btn" href="/config/devices/device/${encodeURIComponent(d.id)}" target="_blank" rel="noopener" title="Open this device in Home Assistant (new tab)">Open in HA ↗</a></div>`).join("")}<div class="ha-via muted"><span>Matched by</span>: <span>${HA_VIA[haMatch(c)?.via] || "MAC address"}</span></div></div>` : ""}
     ${c.mac && webIp(c) ? `<div class="sec-title">Network check &amp; link</div><div class="card ports"><div id="portBox" class="ports-in">${portsHtml(c)}</div><div id="simDev">${simDevHtml(c)}</div></div>` : ""}
     <div id="devSusp"></div>${fwMiniChainHtml(c) || fwNamedHtml(c)}${fwInfoHtml(c)}
     ${!c.mac ? `<p class="hint">Teleport clients get their address from the VPN and cannot have a DHCP reservation.</p>` : ""}
@@ -5116,6 +5311,47 @@ function bindSort(id, render) {
 }
 // ---- reconnect (UniFi kick-sta): only online Wi-Fi clients whose current IP differs from the new fixed IP
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// ---------- progress of a bulk change: one dialog for all of them; refreshes the data when done ----------
+const PROG = { run: false, stop: false, fails: 0 };
+function progStart(title, total) {
+  Object.assign(PROG, { run: true, stop: false, fails: 0 });
+  $("#progTitle").textContent = title; $("#progFails").innerHTML = ""; $("#progFails").hidden = true; $("#progBar").style.width = "0";
+  $("#progSteps").innerHTML = ""; $("#progSteps").hidden = true;
+  const S = { list: [], cur: -1 }; // steps of a longer run (CleanUp): done / running / next
+  const bar = f => { $("#progBar").style.width = `${Math.round((S.list.length ? (Math.max(S.cur, 0) + Math.min(f, 1)) / S.list.length : f) * 100)}%`; };
+  const drawSteps = () => { $("#progSteps").innerHTML = S.list.map((x, i) => `<li class="${x.st}"><span class="ps-i" aria-hidden="true">${x.st === "done" ? "✓" : x.st === "warn" ? "!" : x.st === "bad" ? "✕" : x.st === "run" ? "" : x.st === "skip" ? "–" : i + 1}</span><span class="ps-t">${esc(I18N.tr(x.t))}</span>${x.r ? `<span class="ps-r">${esc(x.r)}</span>` : ""}</li>`).join(""); };
+  $("#progStop").hidden = false; $("#progStop").disabled = false; $("#progClose").hidden = true;
+  const line = (phase, count = "", name = "") => { $("#progPhase").textContent = phase; $("#progCount").textContent = count; $("#progName").textContent = name; };
+  line("");
+  if (!$("#dlgProg").open) $("#dlgProg").showModal();
+  return {
+    get stopped() { return PROG.stop; },
+    phase: t => line(I18N.tr(t)),
+    // item i of n is being changed now (phase: what happens, e.g. reconnecting)
+    item: (i, n, name, phase = "") => { line(phase ? I18N.tr(phase) : "", `${i} / ${n}`, name || ""); bar((i - 1) / n); },
+    tick: (i, n) => bar(i / n),
+    // the steps of the run: plan them, start one, end it with a result
+    plan: labels => { S.list = labels.map(t => ({ t, st: "todo", r: "" })); S.cur = -1; $("#progSteps").hidden = !labels.length; drawSteps(); },
+    begin: i => { S.cur = i; S.list[i].st = "run"; drawSteps(); line(""); bar(0); },
+    end: (i, result = "", st = "done") => { Object.assign(S.list[i], { st, r: result }); drawSteps(); bar(1); },
+    skip: i => { S.list[i].st = "skip"; S.list[i].r = I18N.tr("not needed"); drawSteps(); },
+    fail: (name, msg) => { if ([...$("#progFails").children].some(li => li.dataset.m === `${name}|${msg}` || (!name && li.textContent.includes(msg)) || (name && li.dataset.m?.endsWith("|" + msg) && li.textContent.startsWith(name)))) return; PROG.fails++; $("#progFails").hidden = false; $("#progFails").insertAdjacentHTML("beforeend", `<li data-m="${esc(name + "|" + msg)}">${name ? `<b translate="no">${esc(name)}</b>: ` : ""}<span>${esc(msg)}</span></li>`); },
+    abort: msg => { PROG.run = false; $("#progStop").hidden = true; line(msg); $("#progClose").hidden = false; },
+    // wait (seconds, e.g. for reconnecting devices), refresh the data, then show the summary – closes by itself without errors
+    async finish(summary, wait = 0) {
+      $("#progStop").hidden = true; $("#progBar").style.width = "100%"; S.cur = S.list.length;
+      for (let t = wait; t > 0; t--) { line(I18N.tr(`Waiting for the devices to reconnect … ${t} s`)); await sleep(1000); }
+      line(I18N.tr("Refreshing …"));
+      try { await load(); } catch {}
+      PROG.run = false; line(summary); $("#progClose").hidden = false; $("#progClose").focus();
+      if (!PROG.fails && !PROG.stop) setTimeout(() => { if (!PROG.run && $("#dlgProg").open) $("#dlgProg").close(); }, 1500);
+    },
+  };
+}
+const progSummary = (ok, fail, left, what = "changed") => [I18N.tr(`${ok} ${what}`), fail ? I18N.tr(`${fail} failed`) : "", left ? I18N.tr(`${left} not done (stopped)`) : ""].filter(Boolean).join(" · ");
+$("#dlgProg").addEventListener("cancel", e => { if (PROG.run) e.preventDefault(); });
+$("#progStop").addEventListener("click", () => { PROG.stop = true; $("#progStop").disabled = true; $("#progPhase").textContent = I18N.tr("Stopping after this device …"); });
+$("#progClose").addEventListener("click", () => $("#dlgProg").close());
 const needsNewIp = (c, ip) => !!c && !!ip && !!c.online && !!c.ip && c.ip !== ip;
 const canReconnect = c => !!c && !!c.mac && !c.is_device && c.conn === "wifi" && !!c.online;
 // a small yes / no dialog: askConfirm("Title", "Text", "Confirm") → true / false
@@ -5175,10 +5411,26 @@ $("#btnReconnect").addEventListener("click", async () => {
   finally { setTimeout(() => { b.innerHTML = RC_LABEL; if (state.sel === c) b.disabled = !canReconnect(c); }, 3000); }
 });
 const renewNote = c => canReconnect(c) ? "" : c.conn === "wired" ? "Wired – takes the new IP at its next DHCP renewal" : "Takes the new IP at its next DHCP renewal";
-async function reconnectAll(cs) {
+// reconnect in two waves: first the devices whose fixed IP nobody else uses right now, then – after they had time to
+// renew – those whose fixed IP was still used by another device (that device moved away in the first wave)
+function rcWaves(cs) {
+  const used = new Map(state.clients.filter(c => c.online && c.ip).map(c => [c.ip, c.mac]));
+  const blocked = c => c.use_fixedip && c.fixed_ip && used.has(c.fixed_ip) && used.get(c.fixed_ip) !== c.mac;
+  return [cs.filter(c => !blocked(c)), cs.filter(blocked)];
+}
+async function reconnectWaves(cs, P, pause = 15) {
+  const [a, b] = rcWaves(cs), r1 = await reconnectAll(a, P);
+  if (!b.length) return r1;
+  for (let t = pause; t > 0; t--) { P?.phase(`Waiting for the first devices to take their new address … ${t} s`); await sleep(1000); }
+  const r2 = await reconnectAll(b, P);
+  return { ok: r1.ok + r2.ok, fail: r1.fail + r2.fail };
+}
+async function reconnectAll(cs, P) {
   let ok = 0, fail = 0;
   for (let i = 0; i < cs.length; i++) {
+    P?.item(i + 1, cs.length, devName(cs[i]), "Reconnecting WiFi clients …");
     try { await api("api/reconnect", { mac: cs[i].mac }); ok++; } catch { fail++; }
+    P?.tick(i + 1, cs.length);
     if (i < cs.length - 1) await sleep(1000);
   }
   return { ok, fail };
@@ -5247,28 +5499,29 @@ async function applyImport() {
   if (IMP.done) { $("#dlgImport").close(); return; }
   const todo = IMP.plans.filter(p => (p.status === "new" || p.status === "chg") && p.sel);
   IMP.running = true; renderImport();
-  if (!await autoVersion(IMP.mode === "restore" ? `Before restore of ${IMP.restoreOf}` : "Before CSV import")) { IMP.running = false; renderImport(); return; }
-  $("#impProg").hidden = false;
+  const P = progStart(I18N.tr(IMP.mode === "restore" ? "Restore version" : "CSV import"), todo.length); P.phase("Saving a version …");
+  if (!await autoVersion(IMP.mode === "restore" ? `Before restore of ${IMP.restoreOf}` : "Before CSV import")) { P.abort(I18N.tr("The version could not be saved – nothing was changed.")); IMP.running = false; renderImport(); return; }
   let i = 0;
   for (const p of todo) {
+    if (P.stopped) break;
+    P.item(i + 1, todo.length, p.d.name || p.c?.name || p.mac);
     const body = { mac: p.mac, name: p.d.name, note: p.d.note, use_fixedip: p.d.use_fixedip, network_id: p.d.network_id, fixed_ip: p.d.fixed_ip, local_dns_record_enabled: p.d.local_dns_record_enabled, local_dns_record: p.d.local_dns_record };
     if (p.hasAp) { body.fixed_ap_enabled = p.d.fixed_ap_enabled; body.fixed_ap_mac = p.d.fixed_ap_mac; }
     try { await api("api/client", body); p.status = "ok"; }
-    catch (e) { p.status = "fail"; p.result = e.message; }
-    $("#impProg i").style.width = (++i / todo.length * 100) + "%";
+    catch (e) { p.status = "fail"; p.result = e.message; P.fail(p.d.name || p.mac, e.message); }
+    P.tick(++i, todo.length);
   }
   let rcTxt = "";
   if ($("#impRc").checked && !$("#impRcWrap").hidden) {
     const aff = todo.filter(p => p.status === "ok" && needsNewIp(p.c, p.d.use_fixedip ? p.d.fixed_ip : ""));
     const wifi = aff.filter(p => canReconnect(p.c));
-    if (wifi.length) { toast(`Reconnecting ${wifi.length} Wi-Fi ${wifi.length === 1 ? "client" : "clients"} …`); rcTxt = rcSummary(await reconnectAll(wifi.map(p => p.c)), aff.length - wifi.length); }
+    if (wifi.length && !P.stopped) rcTxt = rcSummary(await reconnectAll(wifi.map(p => p.c), P), aff.length - wifi.length);
   }
   IMP.running = false; IMP.done = true;
-  const ok = todo.filter(p => p.status === "ok").length, fail = todo.length - ok;
+  const ok = todo.filter(p => p.status === "ok").length, fail = todo.filter(p => p.status === "fail").length;
   IMP.filter = fail ? "fail" : "all";
-  toast((fail ? `${ok} applied, ${fail} failed` : `${ok} ${ok === 1 ? "entry" : "entries"} applied`) + (rcTxt ? ` · ${rcTxt}` : ""));
-  if (rcTxt) setTimeout(() => load(), 20000);
-  renderImport(); load();
+  renderImport();
+  await P.finish(progSummary(ok, fail, i < todo.length ? todo.length - i : 0, "applied") + (rcTxt ? ` · ${I18N.tr(rcTxt)}` : ""), rcTxt ? 20 : 0);
 }
 $("#impFile").addEventListener("change", e => readImport(e.target.files[0]));
 const drop = $("#impDrop");
@@ -5503,27 +5756,28 @@ async function applySub() {
   if (SUB.done) { $("#dlgSub").close(); return; }
   const todo = SUB.rows.filter(r => r.status === "chg" && r.sel);
   SUB.running = true; renderSub();
-  if (!await autoVersion("Before replace subnet")) { SUB.running = false; renderSub(); return; }
-  $("#subProg").hidden = false;
+  const P = progStart(I18N.tr("Replace subnet"), todo.length); P.phase("Saving a version …");
+  if (!await autoVersion("Before replace subnet")) { P.abort(I18N.tr("The version could not be saved – nothing was changed.")); SUB.running = false; renderSub(); return; }
   let i = 0;
   for (const r of todo) {
+    if (P.stopped) break;
     const c = r.c;
+    P.item(i + 1, todo.length, devName(c));
     try {
       await api("api/client", { mac: c.mac, name: c.name || "", note: c.note || "", use_fixedip: true, network_id: r.n.id, fixed_ip: r.nip, local_dns_record_enabled: !!c.local_dns_record_enabled, local_dns_record: c.local_dns_record || "" });
       r.status = "ok";
-    } catch (e) { r.status = "fail"; r.result = e.message; }
-    $("#subProg i").style.width = (++i / todo.length * 100) + "%";
+    } catch (e) { r.status = "fail"; r.result = e.message; P.fail(devName(c), e.message); }
+    P.tick(++i, todo.length);
   }
   let rcTxt = "";
   if ($("#subRc").checked && !$("#subRcWrap").hidden) {
     const aff = todo.filter(r => r.status === "ok" && needsNewIp(r.c, r.nip)), wifi = aff.filter(r => canReconnect(r.c));
-    if (wifi.length) { toast(`Reconnecting ${wifi.length} Wi-Fi ${wifi.length === 1 ? "client" : "clients"} …`); rcTxt = rcSummary(await reconnectAll(wifi.map(r => r.c)), aff.length - wifi.length); }
+    if (wifi.length && !P.stopped) rcTxt = rcSummary(await reconnectAll(wifi.map(r => r.c), P), aff.length - wifi.length);
   }
   SUB.running = false; SUB.done = true;
-  const ok = todo.filter(r => r.status === "ok").length;
-  toast((ok === todo.length ? `${ok} ${ok === 1 ? "reservation" : "reservations"} moved` : `${ok} moved, ${todo.length - ok} failed`) + (rcTxt ? ` · ${rcTxt}` : ""));
-  if (rcTxt) setTimeout(() => load(), 20000);
-  renderSub(); load();
+  const ok = todo.filter(r => r.status === "ok").length, fail = todo.filter(r => r.status === "fail").length;
+  renderSub();
+  await P.finish(progSummary(ok, fail, todo.length - i) + (rcTxt ? ` · ${I18N.tr(rcTxt)}` : ""), rcTxt ? 20 : 0);
 }
 $("#subApply").addEventListener("click", applySub);
 $("#subRc").addEventListener("change", () => renderSub());
@@ -5717,19 +5971,21 @@ async function applyHa() {
   if (HAN.done) { $("#dlgHa").close(); return; }
   const todo = HAN.rows.filter(r => (r.status === "rename" || r.status === "near") && r.sel);
   HAN.running = true; renderHa();
-  if (!await autoVersion("Before names from HA")) { HAN.running = false; renderHa(); return; }
-  $("#haProg").hidden = false;
+  const P = progStart(I18N.tr("Names from Home Assistant"), todo.length); P.phase("Saving a version …");
+  if (!await autoVersion("Before names from HA")) { P.abort(I18N.tr("The version could not be saved – nothing was changed.")); HAN.running = false; renderHa(); return; }
   let i = 0;
   for (const r of todo) {
+    if (P.stopped) break;
+    P.item(i + 1, todo.length, r.h.proposed || devName(r.c));
     try { await api("api/client", clientBody(r.c, { name: r.h.proposed })); r.status = "ok"; }
-    catch (e) { r.status = "fail"; r.result = e.message; }
-    $("#haProg i").style.width = (++i / todo.length * 100) + "%";
+    catch (e) { r.status = "fail"; r.result = e.message; P.fail(devName(r.c), e.message); }
+    P.tick(++i, todo.length);
   }
   HAN.running = false; HAN.done = true;
-  const ok = todo.filter(r => r.status === "ok").length;
-  HAN.filter = ok === todo.length ? "ok" : "fail";
-  toast(ok === todo.length ? `${ok} ${ok === 1 ? "client" : "clients"} renamed` : `${ok} renamed, ${todo.length - ok} failed`);
-  renderHa(); load();
+  const ok = todo.filter(r => r.status === "ok").length, fail = todo.filter(r => r.status === "fail").length;
+  HAN.filter = fail ? "fail" : "ok";
+  renderHa();
+  await P.finish(progSummary(ok, fail, todo.length - i, "renamed"));
 }
 $("#haApply").addEventListener("click", applyHa);
 for (const id of ["#haCancel", "#haClose"]) $(id).addEventListener("click", () => { if (!HAN.running) $("#dlgHa").close(); });
@@ -6000,6 +6256,11 @@ $("#btnVer").addEventListener("click", openVersions);
 $("#mnVer").addEventListener("click", openVersions); // phones: the header button has no room
 
 // ---------- wiring ----------
+$("#banner").addEventListener("click", async e => {
+  const b = e.target.closest("#certTrust"); if (!b) return;
+  if (!(await askConfirm(I18N.tr("Trust the new certificate"), I18N.tr("Only do this if you know why the certificate changed (firmware update, reset, new console). The app then connects with the new certificate.")))) return;
+  try { await api("api/cert_trust", { fp: b.dataset.fp }); toast("New certificate trusted"); load(); } catch (err) { toast(err.message); }
+});
 $("#cardList").addEventListener("click", e => { const b = e.target.closest(".lc[data-k]"); if (b) pickOrOpen(state.clients.find(x => keyOf(x) === b.dataset.k)); });
 $("#tbody").addEventListener("click", e => { if (e.target.closest("input.ie")) return; const tr = e.target.closest("tr[data-k]"); if (tr) pickOrOpen(state.clients.find(x => keyOf(x) === tr.dataset.k)); });
 $("#q").addEventListener("input", e => { state.q = e.target.value; renderAll(); });

@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.1.2 – 2026-12-14
+
+Fixes, security and CleanUp improvements from beta 1.55.0 – 1.63.1:
+
+**Fixes and security**
+- **Firewall rules can be created again:** the wizard *Add firewall rule* ended with «Internal error» (missing checks since 2.0). An automatic check (GitHub Actions) now catches such errors before a release.
+- **Certificate pinned automatically:** with `verify_ssl` off, the certificate of the UniFi console is remembered on the first connection and checked on every connection after that. If it changes, the app stops and shows the old and the new fingerprint; *Trust the new certificate* continues after a confirmation.
+- Login and Integration API more robust; durable file writes; the version list is rebuilt if lost; less memory for the device history; the known-device list forgets devices not seen for half a year; clear messages for invalid requests.
+
+**Home Assistant**
+- **Shelly Pro on Ethernet** (and other devices whose MAC differs) are matched to their HA device by the IP in the configuration URL, the Shelly hostname or the Ethernet MAC; the details say how (*Matched by*).
+
+**Multi-select and progress**
+- **Fix current IP** for the selected clients; the pane explains which devices are skipped and how many are hidden by the filters.
+- **Progress popup for every bulk change** (multi-select, CSV import, restore, replace subnet, names from HA) – each device, failures as a list, *Stop*, automatic refresh at the end.
+
+**CleanUp**
+- **Gapless** (on by default): uses the addresses that moving devices give up and those of offline devices whose DHCP lease has run out – the result of a second run right away; the reserve after each group stays.
+- **Runs in the progress popup** with done / running / next steps.
+- **Safe with UniFi's checks:** moves whose address is still in use wait for a second pass after the WiFi clients have been reconnected (after the gateway applied the new reservations); a blocked move is reported by name instead of hanging; leftovers of an interrupted run are reconnected; a proposal that does not fit is never applied in part, and *auto* raises the limit until the groups fit.
+- The preview tells (and opens) the device that keeps a free address.
+
+**Also**
+- Translations, keyboard and screen-reader support, an issue filter for unused or outdated reservations.
+
 ## 2.1.1 – 2026-12-02
 
 Fixes and improvements from beta 1.53.2 – 1.54.0:

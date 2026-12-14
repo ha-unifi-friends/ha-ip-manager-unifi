@@ -216,8 +216,8 @@ icon. Its panel is called *IP Manager Beta*. Only install it if you want to try 
 | `unifi_host` | `192.168.1.1` | IP or hostname of the UniFi console (without `https://`) |
 | `username` / `password` | – | Local UniFi account |
 | `site` | `default` | UniFi site name |
-| `verify_ssl` | `false` | Keep off while the console uses its self-signed certificate |
-| `certificate_fingerprint` | – | Pin the controller certificate (SHA-256); the app log shows the value to paste at start |
+| `verify_ssl` | `false` | Keep off while the console uses its self-signed certificate – the app then pins it automatically on the first connection |
+| `certificate_fingerprint` | – | Optional: pin a specific controller certificate (SHA-256) instead of the automatic pin; the app log shows the value at start |
 | `api_key` | – | Optional UniFi API key (*UniFi Network › Settings › Control Plane › Integrations*), needed to change the order of firewall rules |
 | `daily_version` | `true` | Save one version of the table per day |
 | `auto_version_retention_days` | `30` | Days to keep automatic versions; manual, pinned and baseline versions are kept until deleted |
@@ -233,7 +233,7 @@ icon. Its panel is called *IP Manager Beta*. Only install it if you want to try 
 - Home Assistant backups contain app options, so keep your backups encrypted.
 - The UI is only reachable through Home Assistant Ingress. The app does not expose a port.
 - The app runs with its own AppArmor profile: it may write only to its data folder and the runtime folders.
-- Pin the controller certificate with `certificate_fingerprint` – the self-signed UniFi certificate is otherwise not verified.
+- The self-signed UniFi certificate is pinned on the first connection (trust on first use) and checked on every connection after that. If it changes (firmware update, new console – or someone intercepting the connection), the app stops and asks you to confirm the new certificate. `certificate_fingerprint` pins a specific certificate instead.
 - Ping, port check and Wake on LAN only work for addresses inside your UniFi networks. CSV exports are protected against formula injection.
 
 Full documentation: [`dhcp_reservations/DOCS.md`](dhcp_reservations/DOCS.md) · Changes: [`CHANGELOG.md`](dhcp_reservations/CHANGELOG.md)

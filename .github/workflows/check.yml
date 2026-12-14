@@ -20,8 +20,7 @@ jobs:
       - name: Python – compile and pyflakes
         run: |
           python3 -m pip install --user pyflakes==3.2.0
-          # the stable app joins with its next release (2.1.1 still has the firewall-rule bug)
-          for f in dhcp_reservations_beta/app/server.py; do
+          for f in dhcp_reservations/app/server.py dhcp_reservations_beta/app/server.py; do
             python3 -m py_compile "$f"
             python3 -m pyflakes "$f"
           done
@@ -34,7 +33,7 @@ jobs:
         run: |
           node -e '
             const fs = require("fs");
-            for (const d of ["dhcp_reservations_beta"]) {
+            for (const d of ["dhcp_reservations", "dhcp_reservations_beta"]) {
               const s = fs.readFileSync(`${d}/app/static/index.html`, "utf8");
               for (const m of s.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(m[1]);
               for (const f of fs.readdirSync(`${d}/app/static/i18n`)) JSON.parse(fs.readFileSync(`${d}/app/static/i18n/${f}`, "utf8"));
