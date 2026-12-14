@@ -1614,5 +1614,6 @@
  "{0} reconnect": "{0}× neu verbinde",
  "{0} is still used by {1} – CleanUp can move it once that device has left the address": "{0} wird no vo {1} bruucht – CleanUp chas verschiebe, sobald da Grät d Adrässe verlah het",
  "Move the fixed IPs whose address was still in use": "Fixi IPs verschiebe, wo d Adrässe no bsetzt gsii isch",
- "Waiting for the devices to leave their old addresses … {0} s": "Warte, bis d Grät ihri alte Adrässe verlönd … {0} s"
+ "Waiting for the devices to leave their old addresses … {0} s": "Warte, bis d Grät ihri alte Adrässe verlönd … {0} s",
+ "Waiting for the gateway to apply the new reservations …": "Warte, bis s Gateway di neue Reservierige übernoh het …"
 }

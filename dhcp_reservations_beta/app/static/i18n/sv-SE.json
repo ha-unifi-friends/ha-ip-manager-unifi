@@ -1614,5 +1614,6 @@
  "{0} reconnect": "{0} återanslutning",
  "{0} is still used by {1} – CleanUp can move it once that device has left the address": "{0} används fortfarande av {1} – CleanUp kan flytta den när enheten har lämnat adressen",
  "Move the fixed IPs whose address was still in use": "Flytta fasta IP vars adress fortfarande användes",
- "Waiting for the devices to leave their old addresses … {0} s": "Väntar på att enheterna lämnar sina gamla adresser … {0} s"
+ "Waiting for the devices to leave their old addresses … {0} s": "Väntar på att enheterna lämnar sina gamla adresser … {0} s",
+ "Waiting for the gateway to apply the new reservations …": "Väntar på att gatewayen använder de nya reservationerna …"
 }

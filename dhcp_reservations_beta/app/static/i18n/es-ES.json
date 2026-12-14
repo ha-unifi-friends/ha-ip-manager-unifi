@@ -1614,5 +1614,6 @@
  "{0} reconnect": "{0} reconexión",
  "{0} is still used by {1} – CleanUp can move it once that device has left the address": "{0} todavía la usa {1} – CleanUp podrá moverlo cuando ese dispositivo deje la dirección",
  "Move the fixed IPs whose address was still in use": "Mover las IP fijas cuya dirección aún estaba en uso",
- "Waiting for the devices to leave their old addresses … {0} s": "Esperando a que los dispositivos dejen sus direcciones anteriores … {0} s"
+ "Waiting for the devices to leave their old addresses … {0} s": "Esperando a que los dispositivos dejen sus direcciones anteriores … {0} s",
+ "Waiting for the gateway to apply the new reservations …": "Esperando a que el gateway aplique las nuevas reservas …"
 }
