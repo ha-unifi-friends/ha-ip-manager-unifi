@@ -1575,5 +1575,7 @@
  "address not in its override network": "adres niet in het afgedwongen netwerk",
  "address reserved for another client": "adres gereserveerd voor een andere client",
  "1 of them is hidden by the filters": "1 daarvan is verborgen door de filters",
- "{0} of them are hidden by the filters": "{0} daarvan zijn verborgen door de filters"
+ "{0} of them are hidden by the filters": "{0} daarvan zijn verborgen door de filters",
+ "Gapless": "Zonder gaten",
+ "Also use the addresses that the moving devices give up – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal.": "Ook de adressen gebruiken die de verplaatste apparaten vrijgeven – meteen het resultaat van een tweede ronde. Een apparaat waarvan het nieuwe adres nog in gebruik is, krijgt voorlopig een pool-adres en het nieuwe bij de volgende vernieuwing."
 }

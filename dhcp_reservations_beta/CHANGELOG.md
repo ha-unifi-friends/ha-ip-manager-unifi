@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.61.0
+
+- **CleanUp «Gapless» (on by default):** the proposal also uses the addresses that the moving devices give up – it shows the result of a second run right away, without the gaps of addresses that are still in use by devices that move anyway. The reserve at the end of each group (up to the next multiple of ten) and the start at .10 stay. If a device's new address is still leased to the device that moves away, UniFi gives it a pool address for the moment (no duplicate IP) and its new address at the next renewal – CleanUp reports that after the check. Switch it off for the cautious layout of earlier versions.
+
 ## 1.60.1
 
 - **Selection pane explains itself:** the summary says how many selected devices the filters hide (the selection keeps them), and below *Fix current IP* the reason for every device that is left out – already has a fixed IP, offline, address not in its override network (a fixed IP there would be refused by UniFi), address reserved for another client, or in no known network.

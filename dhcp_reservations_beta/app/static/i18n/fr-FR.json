@@ -1575,5 +1575,7 @@
  "address not in its override network": "adresse hors de son réseau forcé",
  "address reserved for another client": "adresse réservée à un autre client",
  "1 of them is hidden by the filters": "1 d'entre eux est masqué par les filtres",
- "{0} of them are hidden by the filters": "{0} d'entre eux sont masqués par les filtres"
+ "{0} of them are hidden by the filters": "{0} d'entre eux sont masqués par les filtres",
+ "Gapless": "Sans trous",
+ "Also use the addresses that the moving devices give up – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal.": "Utiliser aussi les adresses libérées par les appareils déplacés – directement le résultat d'un second passage. Un appareil dont la nouvelle adresse est encore utilisée reçoit provisoirement une adresse du pool, puis la nouvelle au prochain renouvellement."
 }
