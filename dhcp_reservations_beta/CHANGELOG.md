@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.61.1
+
+- **CleanUp preview:** hovering a free address that the proposal does not hand out tells why – which device uses it right now, or was seen with it in the last 14 days and may come back (with the date), and whether it has a fixed IP. A click on such an address opens the settings of that device.
+
 ## 1.61.0
 
 - **CleanUp «Gapless» (on by default):** the proposal also uses the addresses that the moving devices give up – it shows the result of a second run right away, without the gaps of addresses that are still in use by devices that move anyway. The reserve at the end of each group (up to the next multiple of ten) and the start at .10 stay. If a device's new address is still leased to the device that moves away, UniFi gives it a pool address for the moment (no duplicate IP) and its new address at the next renewal – CleanUp reports that after the check. Switch it off for the cautious layout of earlier versions.

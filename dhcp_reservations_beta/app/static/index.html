@@ -2526,6 +2526,9 @@ function cellTipHtml(el) {
     }
     const b = CL.bs?.find(b => b.n.id === n?.id);
     const dc = b?.dynIn.find(c => c.ip === ip);
+    // a free address CleanUp does not hand out: who still uses it
+    const bm = b?.busy.get(x), bc = bm && ![...b.plan.values()].includes(x) ? state.clients.find(c => c.mac === bm) : null;
+    if (bc && !(CL.compact && b.fixed.some(f => f.mac === bc.mac))) chg += `<div class="tt-note"><span>Kept free</span> – <b translate="no">${esc(devName(bc))}</b> ${bc.online ? `<span>uses this address right now</span>` : `<span>was seen with this address in the last 14 days and may come back</span> <span class="muted">(${esc(isoDateTime(bc.last_seen))})</span>`}${bc.use_fixedip ? "" : ` · <span>no fixed IP</span>`}<div class="muted"><span>Click to open its settings.</span></div></div>`;
     if (dc) chg += `<div class="tt-cfl"><span class="h">Conflict</span><b translate="no">${esc(dc.name || dc.hostname || dc.mac)}</b> uses this address dynamically but it lies in the new fixed block. It gets a pool address at its next renewal${canReconnect(dc) ? " – or reconnect it now" : ""}.</div>`;
     if (b && CL.m.pool && b.poolChange) { const inNew = x >= b.poolS && x <= b.poolE, inOld = b.p.ps >= 0 && x >= b.p.ps && x <= b.p.pe; if (inNew !== inOld) chg += `<div class="tt-note">${inNew ? "Becomes part of the DHCP pool" : "Leaves the DHCP pool – now in the fixed block"}.</div>`; }
   }
@@ -3028,7 +3031,12 @@ $("#cgPlay").addEventListener("click", () => cgEach((s2, w) => { drawArrows(s2, 
 const cgEach = fn => { const sel = CL.rows.filter(r => r.sel); for (const w of document.querySelectorAll("#clGrid .cg-wrap")) fn(sel.filter(r => r.b.n.id === w.dataset.netid), w); };
 $("#clGrid").addEventListener("click", e => {
   const d = e.target.closest(".pc[data-mac]"), c = d?.dataset.mac && state.clients.find(x => x.mac === d.dataset.mac);
-  if (c) openPanel(c); // the proposal stays open next to the detail panel
+  if (c) { openPanel(c); return; } // the proposal stays open next to the detail panel
+  // a free address the proposal keeps free: open the settings of the device that still uses it
+  const f = e.target.closest(".pc[data-ip]"); if (!f) return;
+  const x = ipNum(f.dataset.ip), n = state.networks.find(q => q.subnet && inSubnet(f.dataset.ip, q.subnet)), b = CL.bs?.find(b => b.n.id === n?.id);
+  const bc = b?.busy.get(x) && state.clients.find(q => q.mac === b.busy.get(x));
+  if (bc) openPanel(bc, "edit");
 });
 // redraw the arrows whenever the grid changes size (window, detail panel, filter pane)
 new ResizeObserver(() => { if (!(isPlan() && PLAN.tab === "clean" && CL.tab === "chg")) return;
