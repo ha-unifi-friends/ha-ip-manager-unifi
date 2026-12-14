@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.62.1
+
+- **CleanUp could hang while moving the fixed IPs:** when the target address of a device was still reserved for a device that does not move (e.g. because its own move failed), CleanUp moved that device back and forth between two spare addresses at the end of the network without end. Now such a move is reported – «.42 is still reserved for X» – and the other moves go on; every device is parked at most once for a real swap. If a run hung: reload the page, then open CleanUp again – it starts from the current state (or restore the version saved before the run).
+
 ## 1.62.0
 
 - **CleanUp runs in the progress popup:** a list of all steps – save a version, change the DHCP pools, wait for the gateway, reconnect conflicting WiFi clients, move the fixed IPs, reconnect the moved WiFi clients, check the new addresses. Done steps show ✓ and their result, the running step the device and *n / total*, the next steps are numbered, steps that are not needed are greyed out. One progress bar for the whole run; the checks count down. At the end the data is refreshed; without problems the popup closes by itself, and the result with *Undo* stays below the proposal.

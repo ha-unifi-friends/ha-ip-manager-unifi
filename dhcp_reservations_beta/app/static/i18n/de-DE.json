@@ -1602,5 +1602,7 @@
  "{0} of {1} already use their new IP": "{0} von {1} nutzen schon ihre neue IP",
  "Next check in {0} s (round {1} of {2}) …": "Nächste Prüfung in {0} s (Runde {1} von {2}) …",
  "Stopped – see the result below.": "Gestoppt – das Ergebnis steht unten.",
- "Done – the result and Undo are below the proposal.": "Fertig – Ergebnis und Rückgängig stehen unter dem Vorschlag."
+ "Done – the result and Undo are below the proposal.": "Fertig – Ergebnis und Rückgängig stehen unter dem Vorschlag.",
+ "{0} is still reserved for {1}": "{0} ist noch für {1} reserviert",
+ "Could not resolve the swap": "Der Tausch liess sich nicht auflösen"
 }
