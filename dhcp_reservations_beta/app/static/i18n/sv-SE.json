@@ -1541,5 +1541,8 @@
  "Only do this if you know why the certificate changed (firmware update, reset, new console). The app then connects with the new certificate.": "Gör bara detta om du vet varför certifikatet ändrades (firmwareuppdatering, återställning, ny konsol). Appen ansluter sedan med det nya certifikatet.",
  "The certificate of the UniFi console has changed – the connection was stopped.": "Certifikatet för UniFi-konsolen har ändrats – anslutningen stoppades.",
  "This is expected after a firmware update, a reset or a new console. If you did not expect it, someone in your network may be intercepting the connection – do not trust the new certificate.": "Det är normalt efter en firmwareuppdatering, en återställning eller med en ny konsol. Om du inte väntade dig det kan någon i ditt nätverk avlyssna anslutningen – lita då inte på det nya certifikatet.",
- "This is not the certificate the controller presented.": "Det här är inte certifikatet som styrenheten visade."
+ "This is not the certificate the controller presented.": "Det här är inte certifikatet som styrenheten visade.",
+ "Invalid request – a value has the wrong type or format.": "Ogiltig begäran – ett värde har fel typ eller format.",
+ "The address of Home Assistant is not known, so the app cannot check whether this rule would lock it out of the UniFi console.": "Home Assistants adress är okänd, så appen kan inte kontrollera om regeln skulle stänga ute den från UniFi-konsolen.",
+ "Narrow the destination, or create the rule in UniFi.": "Begränsa målet eller skapa regeln i UniFi."
 }

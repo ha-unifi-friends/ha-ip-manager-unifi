@@ -1541,5 +1541,8 @@
  "Only do this if you know why the certificate changed (firmware update, reset, new console). The app then connects with the new certificate.": "Zrób to tylko, jeśli wiesz, dlaczego certyfikat się zmienił (aktualizacja firmware, reset, nowa konsola). Aplikacja połączy się potem z nowym certyfikatem.",
  "The certificate of the UniFi console has changed – the connection was stopped.": "Certyfikat konsoli UniFi się zmienił – połączenie zostało zatrzymane.",
  "This is expected after a firmware update, a reset or a new console. If you did not expect it, someone in your network may be intercepting the connection – do not trust the new certificate.": "To normalne po aktualizacji firmware, resecie lub przy nowej konsoli. Jeśli się tego nie spodziewałeś, ktoś w Twojej sieci może przechwytywać połączenie – nie ufaj nowemu certyfikatowi.",
- "This is not the certificate the controller presented.": "To nie jest certyfikat przedstawiony przez kontroler."
+ "This is not the certificate the controller presented.": "To nie jest certyfikat przedstawiony przez kontroler.",
+ "Invalid request – a value has the wrong type or format.": "Nieprawidłowe żądanie – wartość ma zły typ lub format.",
+ "The address of Home Assistant is not known, so the app cannot check whether this rule would lock it out of the UniFi console.": "Adres Home Assistant jest nieznany, więc aplikacja nie może sprawdzić, czy ta reguła odcięłaby go od konsoli UniFi.",
+ "Narrow the destination, or create the rule in UniFi.": "Zawęź cel albo utwórz regułę w UniFi."
 }
