@@ -1577,5 +1577,9 @@
  "1 of them is hidden by the filters": "1 de ellos está oculto por los filtros",
  "{0} of them are hidden by the filters": "{0} de ellos están ocultos por los filtros",
  "Gapless": "Sin huecos",
- "Also use the addresses that the moving devices give up – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal.": "Usar también las direcciones que liberan los dispositivos que se mueven – directamente el resultado de una segunda pasada. Un dispositivo cuya nueva dirección aún está en uso recibe de momento una dirección del pool y la nueva en la próxima renovación."
+ "Also use the addresses that the moving devices give up – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal.": "Usar también las direcciones que liberan los dispositivos que se mueven – directamente el resultado de una segunda pasada. Un dispositivo cuya nueva dirección aún está en uso recibe de momento una dirección del pool y la nueva en la próxima renovación.",
+ "Kept free": "Se deja libre",
+ "uses this address right now": "usa esta dirección ahora",
+ "was seen with this address in the last 14 days and may come back": "se vio con esta dirección en los últimos 14 días y puede volver",
+ "no fixed IP": "sin IP fija"
 }

@@ -1577,5 +1577,9 @@
  "1 of them is hidden by the filters": "1 av dem döljs av filtren",
  "{0} of them are hidden by the filters": "{0} av dem döljs av filtren",
  "Gapless": "Utan luckor",
- "Also use the addresses that the moving devices give up – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal.": "Använd även adresserna som de flyttade enheterna lämnar – direkt resultatet av en andra körning. En enhet vars nya adress fortfarande används får tills vidare en pooladress och den nya vid nästa förnyelse."
+ "Also use the addresses that the moving devices give up – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal.": "Använd även adresserna som de flyttade enheterna lämnar – direkt resultatet av en andra körning. En enhet vars nya adress fortfarande används får tills vidare en pooladress och den nya vid nästa förnyelse.",
+ "Kept free": "Hålls fri",
+ "uses this address right now": "använder adressen just nu",
+ "was seen with this address in the last 14 days and may come back": "sågs med adressen de senaste 14 dagarna och kan komma tillbaka",
+ "no fixed IP": "ingen fast IP"
 }
