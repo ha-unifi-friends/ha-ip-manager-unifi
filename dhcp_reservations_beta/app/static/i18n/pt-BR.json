@@ -1604,5 +1604,8 @@
  "Stopped – see the result below.": "Interrompido – veja o resultado abaixo.",
  "Done – the result and Undo are below the proposal.": "Concluído – o resultado e Desfazer estão abaixo da proposta.",
  "{0} is still reserved for {1}": "{0} ainda está reservado para {1}",
- "Could not resolve the swap": "Não foi possível resolver a troca"
+ "Could not resolve the swap": "Não foi possível resolver a troca",
+ "Also 1 WiFi client whose fixed IP is already set but that still uses its old address (e.g. after an interrupted run):": "Também 1 cliente Wi-Fi cujo IP fixo já está definido, mas que ainda usa o endereço antigo (p. ex. após uma execução interrompida):",
+ "Also {0} WiFi clients whose fixed IP is already set but that still use their old address (e.g. after an interrupted run):": "Também {0} clientes Wi-Fi cujo IP fixo já está definido, mas que ainda usam o endereço antigo (p. ex. após uma execução interrompida):",
+ "Waiting for the first devices to take their new address … {0} s": "Aguardando os primeiros dispositivos assumirem o novo endereço … {0} s"
 }

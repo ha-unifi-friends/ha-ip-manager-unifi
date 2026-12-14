@@ -2185,7 +2185,7 @@ async function bulkAct(act) {
   if (act === "rc") {
     const rc = cs.filter(canReconnect); if (!(await askConfirm(I18N.tr("Reconnect WiFi"), I18N.tr(rc.length === 1 ? "The selected WiFi client is disconnected for a moment." : `${rc.length} WiFi clients are disconnected for a moment, one per second.`)))) return;
     BULK.busy = true; renderBulk();
-    const P = progStart(I18N.tr("Reconnect WiFi"), rc.length), r = await reconnectAll(rc, P);
+    const P = progStart(I18N.tr("Reconnect WiFi"), rc.length), r = await reconnectWaves(rc, P); // who frees an address goes first
     BULK.busy = false; await P.finish(progSummary(r.ok, r.fail, 0, "reconnected"), 15); renderBulk(); return; // the devices need a moment to come back
   }
   if (act === "vno") {
@@ -2733,7 +2733,7 @@ function buildClean() {
   const prev = new Map(CL.rows.map(r => [r.c.mac, r.sel]));
   if (!CL.multi) {
     const b = buildCleanFor(net(PLAN.sel), CL.endSet ? CL.end : null, prev); if (!b) return null;
-    b.inc = true; CL.end = b.end; CL.bs = [b]; CL.rows = b.rows; return b;
+    b.inc = !b.err; CL.end = b.end; CL.bs = [b]; CL.rows = b.err ? [] : b.rows; return b; // a proposal that does not fit is never applied in part
   }
   CL.bs = state.networks.map(n => { const p = planNet(n); if (!p) return null; return buildCleanFor(n, CL.pct ? p.r.start + Math.round(p.r.size * CL.pct / 100) - 1 : null, prev); })
     // only networks with something to tidy: moves, or a pool that currently covers fixed IPs (a mere pool extension is not offered)
@@ -2865,7 +2865,7 @@ function renderClean() {
   syncIconBoxes();
   // measures
   const m = (k, title, desc, dis) => `<label class="measure"><input type="checkbox" data-cm="${k}" ${CL.m[k] && !dis ? "checked" : ""} ${dis || CL.running || CL.done ? "disabled" : ""}><span class="h">${title}</span><span class="d">${desc}</span></label>`;
-  const nWifi = wifi.length, nOther = sel.filter(r => needsNewIp(r.c, r.nip) && !canReconnect(r.c)).length;
+  const nWifi = wifi.length, nOther = sel.filter(r => needsNewIp(r.c, r.nip) && !canReconnect(r.c)).length, left = clLeftover(), nLeft = left.length;
   const pins = CL.bs.filter(b => b.inc).flatMap(b => (b.pinned || []).filter(isHaHost));
   const pinIn = pins.some(c => CL.bs.some(b => b.inc && ipNum(c.fixed_ip) >= b.poolS && ipNum(c.fixed_ip) <= b.poolE));
   const pinTxt = pins.length ? ` <b style="color:var(--hab)"><span>Home Assistant host</span> (<span translate="no">${pins.map(c => esc(c.name || c.hostname || c.mac) + ", " + esc(c.fixed_ip)).join("; ")}</span>) <span>keeps its address.</span></b>${pinIn ? ' <span style="color:var(--hab)">It stays inside the DHCP pool as a reservation, so the pool keeps its size.</span>' : ""}` : "";
@@ -2875,7 +2875,8 @@ function renderClean() {
   $("#clMV").innerHTML = `<label class="measure"><input type="checkbox" checked disabled><span class="h">1 · Save a version of the current settings</span><span class="d">Always first – undo anytime via <i>Versions › Restore</i>.</span></label>`;
   const cflWifi = dynIn.filter(canReconnect), cflOther = dynIn.length - cflWifi.length;
   $("#clM0").innerHTML = m("rcc", `3 · Reconnect ${cflWifi.length} conflicting Wi-Fi ${cflWifi.length === 1 ? "client" : "clients"}`, dynIn.length ? `${cflWifi.length ? `<b>${cflWifi.map(c => esc(c.name || c.hostname || c.mac)).join(", ")}</b> <span>${cflWifi.length === 1 ? "uses an address in the new fixed block – reconnected after the pool change, it gets a pool address and frees it." : "use addresses in the new fixed block – reconnected after the pool change, they get pool addresses and free them."}</span>` : ""}${cflOther ? ` <span>${cflOther} wired or offline ${cflOther === 1 ? "client keeps its address" : "clients keep their addresses"} until the next DHCP renewal.</span>` : ""}` : "No dynamic client uses an address in the new fixed block.", !cflWifi.length);
-  $("#clM2").innerHTML = m("rc", `5 · Reconnect ${nWifi} moved Wi-Fi ${nWifi === 1 ? "client" : "clients"}`, nWifi ? `So they take the new IP right away (one per second).${nOther ? ` ${nOther} wired or offline ${nOther === 1 ? "device takes" : "devices take"} it at the next DHCP renewal.` : ""}` : "No online Wi-Fi client is affected.", !nWifi || !CL.m.move);
+  $("#clM2").innerHTML = m("rc", `5 · Reconnect ${nWifi} moved Wi-Fi ${nWifi === 1 ? "client" : "clients"}`, (nWifi ? `So they take the new IP right away (one per second).${nOther ? ` ${nOther} wired or offline ${nOther === 1 ? "device takes" : "devices take"} it at the next DHCP renewal.` : ""}` : nLeft ? "" : "No online Wi-Fi client is affected.")
+    + (nLeft ? ` <span class="cl-left"><span>${I18N.tr(nLeft === 1 ? "Also 1 WiFi client whose fixed IP is already set but that still uses its old address (e.g. after an interrupted run):" : `Also ${nLeft} WiFi clients whose fixed IP is already set but that still use their old address (e.g. after an interrupted run):`)}</span> <b translate="no">${left.slice(0, 8).map(c => esc(devName(c))).join(", ")}${nLeft > 8 ? ` +${nLeft - 8}` : ""}</b></span>` : ""), !(nWifi && CL.m.move) && !nLeft);
   // network facts the pool step has to mention
   const incB = CL.bs.filter(b => b.inc), nm = c => `<span translate="no">${esc(c.name || c.hostname || c.mac)}</span>`;
   const stInPool = incB.flatMap(b => b.staticInPool), haNoRes = [...new Set(incB.flatMap(b => b.haNoRes))], clampedB = incB.filter(b => b.clamped && CL.strategy !== "pool");
@@ -2902,7 +2903,8 @@ function renderClean() {
   const steps = ["save a version of the current settings", CL.m.pool && pools.length ? `change the DHCP ${pools.length === 1 ? "pool" : "pools"} (${pools.map(b => `${b.n.name} ${poolTxt(b.poolS, b.poolE)}`).join(" · ")})` : "",
     cflWifi2.length ? `reconnect ${cflWifi2.length} conflicting Wi-Fi ${cflWifi2.length === 1 ? "client" : "clients"}` : "",
     CL.m.move && sel.length ? `move ${sel.length} fixed ${sel.length === 1 ? "IP" : "IPs"}` : "",
-    CL.m.move && CL.m.rc && wifi.length ? `reconnect ${wifi.length} moved Wi-Fi ${wifi.length === 1 ? "client" : "clients"}` : ""].filter(Boolean);
+    CL.m.move && CL.m.rc && wifi.length ? `reconnect ${wifi.length} moved Wi-Fi ${wifi.length === 1 ? "client" : "clients"}` : "",
+    CL.m.rc && clLeftover().length ? `reconnect ${clLeftover().length} WiFi ${clLeftover().length === 1 ? "client" : "clients"} still on an old address` : ""].filter(Boolean);
   if (CL.done) { btn.textContent = "Close"; btn.disabled = false; }
   else if (CL.confirm) { btn.textContent = CL.running ? "Applying …" : "Confirm & apply"; btn.disabled = CL.running; }
   else {
@@ -2999,10 +3001,16 @@ async function applyClean() {
   for (const r of todo.filter(r => r.status === "fail")) R.problems.push(`${r.c.name || r.c.mac}: ${r.result}`);
   // 4 · moved Wi-Fi clients pick up their new fixed IP right away
   const moved = J.moves.map(it => it.r), wifi = moved.filter(r => needsNewIp(r.c, r.nip) && canReconnect(r.c));
-  if (CL.m.rc && wifi.length) { P.begin(ST.rc); const r = await reconnectAll(wifi.map(r => r.c), P); step(`${r.ok} moved Wi-Fi ${r.ok === 1 ? "client" : "clients"} reconnected`); P.end(ST.rc, `${r.ok} / ${wifi.length}`); } else P.skip(ST.rc);
+  const left = CL.m.rc ? clLeftover(new Set(moved.map(r => r.c.mac))) : [], rcAll = [...(CL.m.rc ? wifi.map(r => r.c) : []), ...left];
+  if (rcAll.length) { P.begin(ST.rc); const r = await reconnectWaves(rcAll, P); step(`${r.ok} moved Wi-Fi ${r.ok === 1 ? "client" : "clients"} reconnected`); P.end(ST.rc, `${r.ok} / ${rcAll.length}`); } else P.skip(ST.rc);
   // 5 · check what the clients really use now
   if (moved.length) { P.begin(ST.check); step("Checking the new addresses …", "muted"); await verifyMoves(moved, wifi.length ? 3 : 1, P); R.steps.pop(); const nw = moved.filter(r => r.verify === "new").length; P.end(ST.check, I18N.tr(`${nw} of ${moved.length} already use their new IP`)); } else P.skip(ST.check);
   return finishClean();
+}
+// WiFi clients of the included networks whose fixed IP is already set but that still use another address (e.g. an
+// interrupted CleanUp) – reconnected in step 5 so they take it now
+function clLeftover(skip = new Set(CL.rows.filter(r => r.sel).map(r => r.c.mac))) {
+  return (CL.bs || []).filter(b => b.inc).flatMap(b => b.fixed).filter(c => c.online && c.use_fixedip && c.ip && c.ip !== c.fixed_ip && canReconnect(c) && !skip.has(c.mac));
 }
 async function verifyMoves(rows, rounds, P) {
   for (let k = 0; k < rounds; k++) {
@@ -5352,6 +5360,20 @@ $("#btnReconnect").addEventListener("click", async () => {
   finally { setTimeout(() => { b.innerHTML = RC_LABEL; if (state.sel === c) b.disabled = !canReconnect(c); }, 3000); }
 });
 const renewNote = c => canReconnect(c) ? "" : c.conn === "wired" ? "Wired – takes the new IP at its next DHCP renewal" : "Takes the new IP at its next DHCP renewal";
+// reconnect in two waves: first the devices whose fixed IP nobody else uses right now, then – after they had time to
+// renew – those whose fixed IP was still used by another device (that device moved away in the first wave)
+function rcWaves(cs) {
+  const used = new Map(state.clients.filter(c => c.online && c.ip).map(c => [c.ip, c.mac]));
+  const blocked = c => c.use_fixedip && c.fixed_ip && used.has(c.fixed_ip) && used.get(c.fixed_ip) !== c.mac;
+  return [cs.filter(c => !blocked(c)), cs.filter(blocked)];
+}
+async function reconnectWaves(cs, P, pause = 15) {
+  const [a, b] = rcWaves(cs), r1 = await reconnectAll(a, P);
+  if (!b.length) return r1;
+  for (let t = pause; t > 0; t--) { P?.phase(`Waiting for the first devices to take their new address … ${t} s`); await sleep(1000); }
+  const r2 = await reconnectAll(b, P);
+  return { ok: r1.ok + r2.ok, fail: r1.fail + r2.fail };
+}
 async function reconnectAll(cs, P) {
   let ok = 0, fail = 0;
   for (let i = 0; i < cs.length; i++) {

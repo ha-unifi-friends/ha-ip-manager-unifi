@@ -1604,5 +1604,8 @@
  "Stopped – see the result below.": "Gstoppt – s Resultat staht une.",
  "Done – the result and Undo are below the proposal.": "Fertig – Resultat und Rückgängig stönd under em Vorschlag.",
  "{0} is still reserved for {1}": "{0} isch no für {1} reserviert",
- "Could not resolve the swap": "De Tuusch het sich nöd la uflöse"
+ "Could not resolve the swap": "De Tuusch het sich nöd la uflöse",
+ "Also 1 WiFi client whose fixed IP is already set but that still uses its old address (e.g. after an interrupted run):": "Usserdem 1 WLAN-Client, wo sini fixi IP scho gsetzt isch, aber no sini alt Adrässe bruucht (z. B. nach emene abbrochnige Lauf):",
+ "Also {0} WiFi clients whose fixed IP is already set but that still use their old address (e.g. after an interrupted run):": "Usserdem {0} WLAN-Clients, wo ihri fixi IP scho gsetzt isch, aber no ihri alt Adrässe bruuched (z. B. nach emene abbrochnige Lauf):",
+ "Waiting for the first devices to take their new address … {0} s": "Warte, bis di erschte Grät ihri neu Adrässe händ … {0} s"
 }
