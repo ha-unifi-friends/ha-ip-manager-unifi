@@ -1270,7 +1270,7 @@ window.I18N = (() => {
         <div id="planClean" hidden>
       <div class="cl-ctrl">
         <span class="seg" role="group" aria-label="Strategy"><button type="button" data-cs="pool" aria-pressed="false" title="Move only the start of the DHCP pool behind the highest fixed IP – no device changes its address">Pool only</button><button type="button" data-cs="min" aria-pressed="false" title="Only move fixed IPs that would end up in the DHCP pool">Minimal</button><button type="button" data-cs="ha" aria-pressed="true" title="Renumber all fixed IPs in blocks per Home Assistant integration (devices not in HA last)">Grouped by HA integration</button><button type="button" data-cs="group" aria-pressed="false" title="Renumber all fixed IPs in blocks per vendor">Grouped by vendor</button></span>
-        <label class="cl-gap" title="Also use the addresses that the moving devices give up – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal."><input type="checkbox" id="clCompact"> <span>Gapless</span></label>
+        <label class="cl-gap" title="Also use the addresses that the moving devices give up, and the last addresses of offline devices without fixed IP whose DHCP lease has run out – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal."><input type="checkbox" id="clCompact"> <span>Gapless</span></label>
         <label class="cl-one">Fixed IPs from <b class="mono" id="clFrom"></b> up to <input type="number" id="clEnd" min="2" max="253" title="Empty = automatic suggestion"></label><button class="link cl-one" type="button" id="clEndAuto" hidden title="Back to the automatic suggestion">Auto</button>
         <label class="cl-one">DHCP pool <b class="mono" id="clPool"></b></label>
         <label class="cl-multi" title="Size of the fixed block at the start of every network; empty = a suggestion per network">Fixed block <input type="number" id="clPct" min="10" max="90" step="5" placeholder="auto"> % of each network</label>
@@ -2528,7 +2528,8 @@ function cellTipHtml(el) {
     const dc = b?.dynIn.find(c => c.ip === ip);
     // a free address CleanUp does not hand out: who still uses it
     const bm = b?.busy.get(x), bc = bm && ![...b.plan.values()].includes(x) ? state.clients.find(c => c.mac === bm) : null;
-    if (bc && !(CL.compact && b.fixed.some(f => f.mac === bc.mac))) chg += `<div class="tt-note"><span>Kept free</span> – <b translate="no">${esc(devName(bc))}</b> ${bc.online ? `<span>uses this address right now</span>` : `<span>was seen with this address in the last 14 days and may come back</span> <span class="muted">(${esc(isoDateTime(bc.last_seen))})</span>`}${bc.use_fixedip ? "" : ` · <span>no fixed IP</span>`}<div class="muted"><span>Click to open its settings.</span></div></div>`;
+    const leaseOver = bc && !bc.online && !bc.use_fixedip && bc.last_seen && bc.last_seen < Date.now() / 1000 - (n?.lease_time || 86400);
+    if (bc && !(CL.compact && (b.fixed.some(f => f.mac === bc.mac) || leaseOver))) chg += `<div class="tt-note"><span>Kept free</span> – <b translate="no">${esc(devName(bc))}</b> ${bc.online ? `<span>uses this address right now</span>` : CL.compact && !bc.use_fixedip ? `<span>may still use this address – its DHCP lease has not run out yet</span> <span class="muted">(${esc(isoDateTime(bc.last_seen))})</span>` : `<span>was seen with this address in the last 14 days and may come back</span> <span class="muted">(${esc(isoDateTime(bc.last_seen))})</span>`}${bc.use_fixedip ? "" : ` · <span>no fixed IP</span>`}<div class="muted"><span>Click to open its settings.</span></div></div>`;
     if (dc) chg += `<div class="tt-cfl"><span class="h">Conflict</span><b translate="no">${esc(dc.name || dc.hostname || dc.mac)}</b> uses this address dynamically but it lies in the new fixed block. It gets a pool address at its next renewal${canReconnect(dc) ? " – or reconnect it now" : ""}.</div>`;
     if (b && CL.m.pool && b.poolChange) { const inNew = x >= b.poolS && x <= b.poolE, inOld = b.p.ps >= 0 && x >= b.p.ps && x <= b.p.pe; if (inNew !== inOld) chg += `<div class="tt-note">${inNew ? "Becomes part of the DHCP pool" : "Leaves the DHCP pool – now in the fixed block"}.</div>`; }
   }
@@ -2674,7 +2675,10 @@ function buildCleanFor(n, endX, prev) {
   // device has not renewed yet, UniFi hands the newcomer a pool address for the moment (no duplicate IP); it takes its
   // new address at its next renewal
   const moving = new Set(CL.compact ? movable.map(c => c.mac) : []);
-  const freeFor = (x, c) => !taken.has(x) && x !== p.gw && (!busy.has(x) || busy.get(x) === c.mac || moving.has(busy.get(x)));
+  // gapless also uses the last address of an offline client without fixed IP whose lease has expired: back online it must ask
+  // DHCP again and gets another address (a reserved one is never handed to another MAC). Within the lease it might keep using it
+  const leaseGone = new Set(CL.compact ? state.clients.filter(c => !c.online && !c.use_fixedip && !c.is_device && c.last_seen && c.last_seen < Date.now() / 1000 - (n.lease_time || 86400)).map(c => c.mac) : []);
+  const freeFor = (x, c) => !taken.has(x) && x !== p.gw && (!busy.has(x) || busy.get(x) === c.mac || moving.has(busy.get(x)) || leaseGone.has(busy.get(x)));
   // dynamic clients in the new fixed block – they get a pool address at their next renewal (static ones never do)
   const dynIn = state.clients.filter(c => c.online && c.ip && !c.use_fixedip && !isStatic(c) && !(c.is_device && c.dev_ip_mode === "static") && inFixed(ipNum(c.ip)) && !(state.haHost?.ips || []).includes(c.ip));
   const plan = new Map(); let err = clamped && CL.strategy === "pool" ? "The fixed IPs reach too far up – the pool would get too small. Use another strategy." : "";
