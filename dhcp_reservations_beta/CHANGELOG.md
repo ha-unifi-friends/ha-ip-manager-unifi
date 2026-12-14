@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.60.0
+
+- **Progress of bulk changes:** one progress dialog for every bulk change – the multi-select actions (override network, remove override, fix current IP, release fixed IP, note, reconnect WiFi), CSV import, restoring a version, replace subnet and names from Home Assistant. It shows each step: the version saved first, then device *n / total* with its name and a progress bar, failures as a list. *Stop* ends after the current device. When done, the data is **refreshed automatically** (after reconnecting WiFi clients only once they had time to come back, with a countdown); without failures the dialog closes by itself. CleanUp keeps its own step-by-step view.
+
 ## 1.59.0
 
 - **Multi-select: «Fix current IP».** The selected clients keep their current address as fixed IP – nothing changes on the devices, so you can tidy up and group them in the IP plan afterwards (CleanUp). Skipped: clients that are offline or already have a fixed IP, addresses outside a known network (or outside the override network), and addresses reserved for another client. A version is saved first, as with every bulk change.

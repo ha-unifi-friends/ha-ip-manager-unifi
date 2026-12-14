@@ -1554,5 +1554,19 @@
  "Keep the current address of the selected clients as their fixed IP – nothing changes on the devices; tidy up and group them in the IP plan afterwards": "Di aktuell Adrässe vo de usgwählte Clients als fixi IP übernäh – a de Grät änderet sich nüt; dänn im IP-Plan uufrume und gruppiere",
  "The selected client keeps its current address as fixed IP. Nothing changes on the device.": "De usgwählti Client bhaltet sini aktuelli Adrässe als fixi IP. Am Grät änderet sich nüt.",
  "{0} clients keep their current address as fixed IP. Nothing changes on the devices.": "{0} Clients bhaltet ihri aktuelli Adrässe als fixi IP. A de Grät änderet sich nüt.",
- "{0} skipped (offline, already fixed, or the address is reserved for another client).": "{0} übersprunge (offline, scho fixiert oder d Adrässe isch für en andere Client reserviert)."
+ "{0} skipped (offline, already fixed, or the address is reserved for another client).": "{0} übersprunge (offline, scho fixiert oder d Adrässe isch für en andere Client reserviert).",
+ "{0} failed": "{0} fählgschlage",
+ "{0} not done (stopped)": "{0} nöd usgfüehrt (gstoppt)",
+ "{0} applied": "{0} übernoh",
+ "{0} renamed": "{0} umbenennt",
+ "Stop": "Stoppe",
+ "Stopping after this device …": "Stoppt nach dem Grät …",
+ "Saving a version …": "Version wird gspeicheret …",
+ "Refreshing …": "Aktualisiere …",
+ "Reconnecting WiFi clients …": "WLAN-Clients werded neu verbunde …",
+ "Waiting for the devices to reconnect … {0} s": "Warte, bis sich d Grät neu verbinded … {0} s",
+ "The version could not be saved – nothing was changed.": "D Version het nöd chöne gspeicheret werde – es isch nüt gänderet worde.",
+ "Restore version": "Version widerherstelle",
+ "CSV import": "CSV-Import",
+ "Names from Home Assistant": "Näme us Home Assistant"
 }

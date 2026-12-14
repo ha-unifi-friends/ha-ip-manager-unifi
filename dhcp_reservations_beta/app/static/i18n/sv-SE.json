@@ -1554,5 +1554,19 @@
  "Keep the current address of the selected clients as their fixed IP – nothing changes on the devices; tidy up and group them in the IP plan afterwards": "Behåll de valda klienternas nuvarande adress som fast IP – inget ändras på enheterna; städa och gruppera sedan i IP-planen",
  "The selected client keeps its current address as fixed IP. Nothing changes on the device.": "Den valda klienten behåller sin nuvarande adress som fast IP. Inget ändras på enheten.",
  "{0} clients keep their current address as fixed IP. Nothing changes on the devices.": "{0} klienter behåller sin nuvarande adress som fast IP. Inget ändras på enheterna.",
- "{0} skipped (offline, already fixed, or the address is reserved for another client).": "{0} hoppades över (offline, redan låsta eller adressen är reserverad för en annan klient)."
+ "{0} skipped (offline, already fixed, or the address is reserved for another client).": "{0} hoppades över (offline, redan låsta eller adressen är reserverad för en annan klient).",
+ "{0} failed": "{0} misslyckades",
+ "{0} not done (stopped)": "{0} ej utförda (stoppat)",
+ "{0} applied": "{0} tillämpade",
+ "{0} renamed": "{0} bytte namn",
+ "Stop": "Stoppa",
+ "Stopping after this device …": "Stoppar efter den här enheten …",
+ "Saving a version …": "Sparar en version …",
+ "Refreshing …": "Uppdaterar …",
+ "Reconnecting WiFi clients …": "Återansluter wifi-klienter …",
+ "Waiting for the devices to reconnect … {0} s": "Väntar på att enheterna ansluter igen … {0} s",
+ "The version could not be saved – nothing was changed.": "Versionen kunde inte sparas – inget ändrades.",
+ "Restore version": "Återställ version",
+ "CSV import": "CSV-import",
+ "Names from Home Assistant": "Namn från Home Assistant"
 }

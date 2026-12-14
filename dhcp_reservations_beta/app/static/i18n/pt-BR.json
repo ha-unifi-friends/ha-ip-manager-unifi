@@ -1554,5 +1554,19 @@
  "Keep the current address of the selected clients as their fixed IP – nothing changes on the devices; tidy up and group them in the IP plan afterwards": "Manter o endereço atual dos clientes selecionados como IP fixo – nada muda nos dispositivos; depois organize e agrupe no plano de IP",
  "The selected client keeps its current address as fixed IP. Nothing changes on the device.": "O cliente selecionado mantém o endereço atual como IP fixo. Nada muda no dispositivo.",
  "{0} clients keep their current address as fixed IP. Nothing changes on the devices.": "{0} clientes mantêm o endereço atual como IP fixo. Nada muda nos dispositivos.",
- "{0} skipped (offline, already fixed, or the address is reserved for another client).": "{0} ignorados (offline, já fixados ou o endereço está reservado para outro cliente)."
+ "{0} skipped (offline, already fixed, or the address is reserved for another client).": "{0} ignorados (offline, já fixados ou o endereço está reservado para outro cliente).",
+ "{0} failed": "{0} com falha",
+ "{0} not done (stopped)": "{0} não executados (interrompido)",
+ "{0} applied": "{0} aplicados",
+ "{0} renamed": "{0} renomeados",
+ "Stop": "Parar",
+ "Stopping after this device …": "Parando após este dispositivo …",
+ "Saving a version …": "Salvando uma versão …",
+ "Refreshing …": "Atualizando …",
+ "Reconnecting WiFi clients …": "Reconectando clientes Wi-Fi …",
+ "Waiting for the devices to reconnect … {0} s": "Aguardando os dispositivos reconectarem … {0} s",
+ "The version could not be saved – nothing was changed.": "Não foi possível salvar a versão – nada foi alterado.",
+ "Restore version": "Restaurar versão",
+ "CSV import": "Importação CSV",
+ "Names from Home Assistant": "Nomes do Home Assistant"
 }
