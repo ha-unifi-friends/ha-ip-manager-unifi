@@ -53,6 +53,7 @@ def _addon_version():
 
 ADDON_VERSION = _addon_version()
 HIST_CACHE = {}  # version id -> (mtime, clients, networks, aps)
+HIST_CACHE_MAX = 40  # versions kept in memory for the device history
 HIST_LOCK = threading.Lock()
 SETTINGS_LOCK = threading.Lock()
 SCAN_LOCK = threading.Lock()
@@ -93,13 +94,15 @@ def load_options():
 
 
 class UnifiError(Exception):
-    def __init__(self, msg, status=502, hint=""):
+    def __init__(self, msg, status=502, hint="", extra=None):
         super().__init__(msg)
         self.status = status
         self.hint = hint
+        self.extra = extra or {}
 
 
 CONFIG_PATH_HINT = "Settings › Apps › IP Manager for UniFi › Configuration"
+INT_KEY_HINT = "Create an API key in UniFi Network › Settings › Control Plane › Integrations and enter it as api_key. " + CONFIG_PATH_HINT
 
 
 def _norm_fp(v):
@@ -107,31 +110,53 @@ def _norm_fp(v):
     return h if len(h) == 64 else ""
 
 
+CERT_PIN_PATH = os.environ.get("CERT_PIN_PATH", "/data/cert_pin.json")
+CERT_LOCK = threading.Lock()
+
+
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):
-    """HTTPS connection that accepts the controller only if its certificate has the configured SHA-256 fingerprint."""
-    pin = ""
+    """HTTPS connection that accepts the controller only if its certificate has the pinned SHA-256 fingerprint.
+    Without a pin yet (first use) the certificate is pinned now."""
+    owner = None
 
     def connect(self):
         super().connect()
         der = self.sock.getpeercert(binary_form=True) or b""
         got = hashlib.sha256(der).hexdigest()
-        if got != self.pin:
+        if not self.owner.check_pin(got):
             self.close()
             raise ssl.SSLError(f"Controller certificate fingerprint mismatch (got {_fmt_fp(got)}).")
 
 
 class _PinnedHTTPSHandler(urllib.request.HTTPSHandler):
-    def __init__(self, context, pin):
+    def __init__(self, context, owner):
         super().__init__(context=context)
-        self.pin = pin
+        self.owner = owner
 
     def https_open(self, req):
-        pin = self.pin
+        owner = self.owner
 
         class Conn(_PinnedHTTPSConnection):
             pass
-        Conn.pin = pin
+        Conn.owner = owner
         return self.do_open(Conn, req, context=self._context)
+
+
+def load_cert_pin():
+    try:
+        with open(CERT_PIN_PATH, encoding="utf-8") as f:
+            return _norm_fp(json.load(f).get("sha256"))
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def save_cert_pin(fp):
+    tmp = CERT_PIN_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"sha256": fp, "since": int(time.time())}, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, CERT_PIN_PATH)
 
 
 def _fmt_fp(h):
@@ -165,19 +190,57 @@ class Unifi:
         self.site_cfg = (opts.get("site") or "default").strip()
         self.site = self.site_cfg or "default"
         ctx = ssl.create_default_context()
-        self.pin = _norm_fp(opts.get("certificate_fingerprint"))
-        if self.pin or not opts.get("verify_ssl", False):
+        # certificate: a configured fingerprint wins; with verify_ssl the CA chain is checked; otherwise (the self-signed
+        # UniFi certificate) the fingerprint is pinned on first use and checked on every connection after that
+        self.pin_cfg = _norm_fp(opts.get("certificate_fingerprint"))
+        self.verify = bool(opts.get("verify_ssl", False)) and not self.pin_cfg
+        self.pin = self.pin_cfg or ("" if self.verify else load_cert_pin())
+        self.cert_new = ""  # a changed certificate the user may trust (only for the automatic pin)
+        if not self.verify:
             ctx.check_hostname = False
             ctx.verify_mode = ssl.CERT_NONE
-        https = _PinnedHTTPSHandler(ctx, self.pin) if self.pin else urllib.request.HTTPSHandler(context=ctx)
+        https = urllib.request.HTTPSHandler(context=ctx) if self.verify else _PinnedHTTPSHandler(ctx, self)
         self.jar = CookieJar()
         self.opener = urllib.request.build_opener(https, urllib.request.HTTPCookieProcessor(self.jar))
         self.csrf = ""
         self.lock = threading.Lock()
         self.logged_in = False
+        self.relogin_at = 0  # last new login after a server error
         self.gen = 0  # counts the logins, so parallel requests that saw the same stale session log in only once
         self.api_key = str(opts.get("api_key") or "").strip()
         self.int_site = None
+
+    def check_pin(self, got):
+        """True if the controller certificate may be used. Pins it on first use (no configured fingerprint)."""
+        with CERT_LOCK:
+            if not self.pin:
+                self.pin = got
+                try:
+                    save_cert_pin(got)
+                except OSError as e:
+                    log("Could not store the certificate fingerprint:", e)
+                log("Controller certificate pinned on first use:", _fmt_fp(got))
+                return True
+            if got == self.pin:
+                return True
+            self.cert_new = got
+            return False
+
+    def trust_new_cert(self, fp):
+        """The user confirms a changed certificate (automatic pin only)."""
+        fp = _norm_fp(fp)
+        with CERT_LOCK:
+            if self.pin_cfg:
+                raise UnifiError("The certificate is pinned in the configuration – change certificate_fingerprint there.", 400,
+                                 CONFIG_PATH_HINT)
+            if not fp or fp != self.cert_new:
+                raise UnifiError("This is not the certificate the controller presented.", 400)
+            save_cert_pin(fp)
+            log("New controller certificate trusted:", _fmt_fp(fp), "– was", _fmt_fp(self.pin))
+            self.pin, self.cert_new = fp, ""
+        with self.lock:
+            self.logged_in = False
+        return {"ok": True}
 
     def _raw(self, method, path, body=None, timeout=20, headers=None):
         data = json.dumps(body).encode() if body is not None else None
@@ -197,9 +260,14 @@ class Unifi:
         except (urllib.error.URLError, OSError) as e:
             reason = str(getattr(e, "reason", e))
             if "fingerprint mismatch" in reason:
-                raise UnifiError(f"The controller certificate does not match the pinned fingerprint ({reason}).", 502,
-                                 "The certificate may have changed (e.g. after a firmware update). Check the app log for the "
-                                 "current fingerprint and update certificate_fingerprint – or clear it. " + CONFIG_PATH_HINT)
+                if self.pin_cfg:
+                    raise UnifiError(f"The controller certificate does not match the pinned fingerprint ({reason}).", 502,
+                                     "The certificate may have changed (e.g. after a firmware update). Check the app log for the "
+                                     "current fingerprint and update certificate_fingerprint – or clear it. " + CONFIG_PATH_HINT)
+                raise UnifiError("The certificate of the UniFi console has changed – the connection was stopped.", 502,
+                                 "This is expected after a firmware update, a reset or a new console. If you did not expect it, "
+                                 "someone in your network may be intercepting the connection – do not trust the new certificate.",
+                                 {"cert": {"old": _fmt_fp(self.pin), "new": _fmt_fp(self.cert_new)}})
             if "CERTIFICATE_VERIFY_FAILED" in reason or "certificate verify failed" in reason:
                 raise UnifiError(f"The controller certificate could not be verified ({self.base}).", 502,
                                  "UniFi consoles use a self-signed certificate. Turn verify_ssl off, or pin the certificate with "
@@ -245,9 +313,9 @@ class Unifi:
                              "Check username and password. Use a local UniFi account (UniFi OS › Admins & Users, "
                              "“Restrict to local access only”) – Ubiquiti cloud/SSO accounts and accounts with 2FA do not work. "
                              + CONFIG_PATH_HINT)
-        self.logged_in = True
         log("Login OK")
         self.resolve_site()
+        self.logged_in = True  # only now: a failed site lookup must not leave a half-ready session
 
     def resolve_site(self):
         """The option `site` must be the internal site name (usually "default"). Accept the description shown in
@@ -275,23 +343,25 @@ class Unifi:
         """Official Network Integration API (/proxy/network/integration/v1/sites/<uuid>…): with the API key from the
         configuration, otherwise with the login session. Returns (status, payload)."""
         hdr = {"X-API-KEY": self.api_key} if self.api_key else None
-        with self.lock:
-            if not self.logged_in:
-                self.login()
+        gen = self._session()
+        with self.lock:  # only the site lookup – the request itself must not block every other controller request
             if not self.int_site:
                 st, res = self._raw("GET", "/proxy/network/integration/v1/sites?limit=200", headers=hdr)
                 if st in (401, 403):
                     raise UnifiError("The UniFi Integration API refused access (HTTP %d)." % st, 400,
-                                     "Create an API key in UniFi Network › Settings › Control Plane › Integrations and enter it as "
-                                     "api_key. " + CONFIG_PATH_HINT)
+                                     INT_KEY_HINT)
                 data = res.get("data") if isinstance(res, dict) else None
                 self.int_site = next((x.get("id") for x in data or [] if isinstance(x, dict) and x.get("internalReference") == self.site), None)
                 if not self.int_site:
                     raise UnifiError("Site not found in the UniFi Integration API.", 502)
-            st, res = self._raw(method, f"/proxy/network/integration/v1/sites/{self.int_site}{path}", body, headers=hdr)
+        full = f"/proxy/network/integration/v1/sites/{self.int_site}{path}"
+        st, res = self._raw(method, full, body, headers=hdr)
+        if st == 401 and not self.api_key:  # the login session expired: log in again once
+            self._session(stale=gen)
+            st, res = self._raw(method, full, body, headers=hdr)
         if st in (401, 403):
             raise UnifiError("The UniFi Integration API refused access (HTTP %d)." % st, 400,
-                             "Create an API key in UniFi Network › Settings › Control Plane › Integrations and enter it as api_key. " + CONFIG_PATH_HINT)
+                             INT_KEY_HINT)
         return st, res
 
     def call(self, method, path, body=None, v2=False, timeout=20):
@@ -316,6 +386,9 @@ class Unifi:
                 msg = (payload.get("meta") or {}).get("msg") if isinstance(payload, dict) else None
                 raise UnifiError(f"Controller error ({msg or f'HTTP {status}'}) – the change may have been applied anyway. "
                                  "Press Refresh and check before trying again.", 502)
+            if time.time() - self.relogin_at < 60:
+                raise UnifiError(f"Controller returned HTTP {status} for {path}.", 502)
+            self.relogin_at = time.time()
             time.sleep(1)
             try:
                 self._session(stale=gen)
@@ -400,7 +473,8 @@ def build_snapshot(api):
     for i, a in enumerate(extra):
         r = merge({}, a, a)
         r["mac"] = ""
-        r["key"] = f"teleport:{a.get('id') or a.get('_id') or i}"  # stable id in the UI (selection, details)
+        ident = a.get("id") or a.get("_id") or hashlib.sha1("|".join(str(a.get(k) or "") for k in ("name", "hostname", "ip")).encode()).hexdigest()[:12]
+        r["key"] = f"teleport:{ident}"  # stable id in the UI (selection, details)
         rows[r["key"]] = r
     # UniFi devices (APs, switches, gateway) are not in stat/sta – status, IP and uplink come from stat/device.
     devs = api.call("GET", "/stat/device")
@@ -663,7 +737,7 @@ def merge(u, s, a=None):
     port = s.get("sw_port") or a.get("sw_port")
     uplink = (s.get("last_uplink_name") or a.get("last_uplink_name") or a.get("uplink_name")
               or u.get("last_uplink_name") or "")
-    if not s and not a and not uplink and conn != "teleport":
+    if not s and not a and not uplink and conn != "teleport" and not u.get("fixed_ap_enabled"):
         # offline and UniFi no longer knows where it was connected: the stored is_wired is not reliable
         # (UniFi shows "-" too) – do not guess
         conn = "unknown"
@@ -860,13 +934,9 @@ def forget_client(api, mac):
 
 
 def load_views():
-    try:
-        with open(VIEWS_PATH, encoding="utf-8") as f:
-            data = json.load(f)
-        if isinstance(data, dict) and isinstance(data.get("views"), list):
-            return data
-    except (OSError, ValueError):
-        pass
+    data = _read_json(VIEWS_PATH, None)
+    if isinstance(data, dict) and isinstance(data.get("views"), list):
+        return data
     return {"views": [], "default": "all"}
 
 
@@ -881,10 +951,7 @@ def save_views(body):
         views.append({"id": str(v["id"])[:64], "name": str(v["name"]).strip()[:60], "state": v.get("state") or {}})
     data = {"views": views, "default": str(body.get("default") or "all")[:64]}
     with VIEWS_LOCK:
-        tmp = VIEWS_PATH + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, VIEWS_PATH)
+        _write_json(VIEWS_PATH, data)
     log("Views saved:", len(views))
     return data
 
@@ -899,7 +966,7 @@ HA_TEMPLATE = """{%- set ns = namespace(out=[]) -%}{%- set ns_skip = '(button|ev
 {%- set ns.out = ns.out + [{'id': did, 'macs': macs, 'name_by_user': device_attr(did, 'name_by_user'), 'name': device_attr(did, 'name'),
   'domains': device_attr(did, 'config_entries') | map('config_entry_attr', 'domain') | reject('none') | list, 'area': area_name(did),
   'entry_states': device_attr(did, 'config_entries') | map('config_entry_attr', 'state') | reject('none') | map('string') | list,
-  'disabled': device_attr(did, 'disabled_by') is not none,
+  'disabled': device_attr(did, 'disabled_by') is not none, 'url': device_attr(did, 'configuration_url'),
   'entities': device_entities(did) | reject('match', ns_skip) | list | length,
   'unavailable_ids': device_entities(did) | reject('match', ns_skip) | select('is_state', 'unavailable') | list}] -%}
 {%- endif -%}
@@ -936,7 +1003,7 @@ def ha_devices():
         if macs:
             out.append({"id": d.get("id"), "macs": macs, "name_by_user": d.get("name_by_user") or "",
                         "name": d.get("name") or "", "domains": d.get("domains") or [], "area": d.get("area") or "",
-                        "status": ha_status(d),
+                        "status": ha_status(d), "url": str(d.get("url") or "")[:200],
                         "unavailable": [str(x) for x in (d.get("unavailable_ids") or [])][:50]})
     log("HA devices with MAC:", len(out))
     return {"devices": out, "host": ha_host()}
@@ -1007,17 +1074,109 @@ def ha_status(d):
 HA_RANK = {"error": 0, "unavailable": 1, "partial": 2, "disabled": 3, "unknown": 4, "ok": 5}
 
 
-def ha_by_mac():
-    """MAC -> Home Assistant devices, or None when Home Assistant cannot be read."""
+def ha_by_mac(clients):
+    """Client MAC -> Home Assistant devices (see ha_match), or None when Home Assistant cannot be read."""
     try:
         devs = ha_devices()["devices"]
     except Exception as e:  # noqa: BLE001
         log("Version without Home Assistant status:", e)
         return None
-    out = {}
+    return {mac: m["devs"] for mac, m in ha_match(clients, devs).items()}
+
+
+_SHELLY_HOST = re.compile(r"^shelly[a-z0-9]*-([0-9a-f]{12})$", re.I)
+
+
+def _ipv4(v):
+    try:
+        return str(ipaddress.IPv4Address(str(v or "").strip()))
+    except ValueError:
+        return ""
+
+
+def _url_host(url):
+    try:
+        return urllib.parse.urlparse(str(url or "")).hostname or ""
+    except ValueError:
+        return ""
+
+
+def ha_match(clients, devs):
+    """Which Home Assistant devices belong to which UniFi client. Same rules as haMatchAll() in the UI.
+    0 mac: a MAC of the HA device is the client's MAC (as before).
+    For clients without that, the first of these that finds something (never a device that already matched by MAC,
+    and a device found for two clients counts for neither):
+    a ip: the host of the device's configuration_url is the client's IP or fixed IP – only IPv4, only when exactly one
+      HA device has that IP and exactly one client uses it;
+    b hostname: shelly…-<12 hex digits> names the base MAC of the device;
+    c mac_offset: wired Espressif clients use the Ethernet MAC = base MAC + 1…3 (last byte), only when exactly one device fits.
+    Returns {client MAC: {"devs": [...], "via": "mac" | "ip" | "hostname" | "mac_offset"}}."""
+    def rel(c, d):  # clients ignore the UniFi integration's trackers, UniFi devices use it (as in the UI)
+        return bool(d.get("domains") if c.get("is_device") else [x for x in d.get("domains") or [] if x != "unifi"])
+
+    by_mac, by_ip = {}, {}
     for d in devs:
-        for m in d["macs"]:
-            out.setdefault(m, []).append(d)
+        for m in d.get("macs") or []:
+            m = normalize_mac(m)
+            if m:
+                by_mac.setdefault(m, []).append(d)
+        h = _ipv4(_url_host(d.get("url")))
+        if h:
+            by_ip.setdefault(h, []).append(d)
+
+    def ips(c):
+        out = [_ipv4(c.get("ip")), _ipv4(c.get("fixed_ip")) if c.get("use_fixedip") else ""]
+        return [x for i, x in enumerate(out) if x and x not in out[:i]]
+
+    out, used = {}, set()
+    for c in clients:
+        mac = normalize_mac(c.get("mac"))
+        ds = [d for d in by_mac.get(mac, []) if rel(c, d)] if mac else []
+        if ds:
+            out[mac] = {"devs": ds, "via": "mac"}
+            used.update(id(d) for d in ds)
+    ip_use = {}
+    for c in clients:
+        for ip in ips(c):
+            ip_use[ip] = ip_use.get(ip, 0) + 1
+
+    def free(c, ds):
+        return [d for d in ds if rel(c, d) and id(d) not in used]
+
+    found = []
+    for c in clients:
+        mac = normalize_mac(c.get("mac"))
+        if not mac or mac in out:
+            continue
+        hit = None
+        for ip in ips(c):
+            if ip_use.get(ip) == 1 and len(by_ip.get(ip, [])) == 1:
+                ds = free(c, by_ip[ip])
+                if ds:
+                    hit = {"devs": ds, "via": "ip"}
+                    break
+        if not hit:
+            m = _SHELLY_HOST.match(str(c.get("hostname") or "").strip())
+            ds = free(c, by_mac.get(normalize_mac(m.group(1)), [])) if m else []
+            if ds:
+                hit = {"devs": ds, "via": "hostname"}
+        if not hit and "espressif" in str(c.get("oui") or "").lower() and c.get("conn") == "wired":
+            last, pre, cand = int(mac[-2:], 16), mac[:-2], {}
+            for k in (1, 2, 3):
+                if last - k >= 0:
+                    for d in free(c, by_mac.get(pre + f"{last - k:02x}", [])):
+                        cand[id(d)] = d
+            if len(cand) == 1:
+                hit = {"devs": list(cand.values()), "via": "mac_offset"}
+        if hit:
+            found.append((mac, hit))
+    count = {}
+    for _, hit in found:
+        for d in hit["devs"]:
+            count[id(d)] = count.get(id(d), 0) + 1
+    for mac, hit in found:
+        if all(count[id(d)] == 1 for d in hit["devs"]):
+            out[mac] = hit
     return out
 
 
@@ -1185,7 +1344,7 @@ def firewall_state(api):
 # ---------------------------------------------------------------- firewall: order of the custom policies of one zone pair
 def _int_list(api, path):
     out, off = [], 0
-    while True:
+    for _ in range(100):  # at most 20 000 entries – a guard against an API that ignores the offset
         st, res = api.integration("GET", f"{path}{'&' if '?' in path else '?'}offset={off}&limit=200")
         if st != 200:
             msg = (res or {}).get("message") or (res or {}).get("code") or f"HTTP {st}" if isinstance(res, dict) else f"HTTP {st}"
@@ -1196,6 +1355,7 @@ def _int_list(api, path):
         if not data or len(data) < 200 or (isinstance(total, int) and len(out) >= total):
             return out
         off += 200
+    return out
 
 
 def reorder_fw_policies(api, body, user=""):
@@ -1528,6 +1688,11 @@ def _fw_ip_ok(v):
         return False
 
 
+FW_PROTOCOLS = ("all", "tcp", "udp", "tcp_udp")
+_PORT_RE = re.compile(r"^\d{1,5}(-\d{1,5})?(,\d{1,5}(-\d{1,5})?)*$")
+_DOMAIN_RE = re.compile(r"^(\*\.)?[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?)+$")
+
+
 def _fw_new_endpoint(e, side, zones):
     e = e or {}
     zid = str(e.get("zone_id") or "")
@@ -1632,6 +1797,9 @@ def create_fw_policy(api, body, user=""):
         h = ha_host_ids(api)
         ctl = fw.get("controller_ip") or ""
         ctl_zone = zone_of_ip(ctl) if ctl and not any(ipaddress.ip_address(ctl) == n.network_address + 1 for n, _ in nets if ctl) else gw_zone
+        if not h.get("ips") and dst["zone_id"] in (gw_zone, ctl_zone):
+            raise UnifiError("The address of Home Assistant is not known, so the app cannot check whether this rule would lock it "
+                             "out of the UniFi console.", 400, "Narrow the destination, or create the rule in UniFi.")
         for ip in h.get("ips") or []:
             if any(_fw_side_hits(src, zone_of_ip(ip), ip, mac) for mac in (h.get("macs") or [""])) and dst["zone_id"] in (gw_zone, ctl_zone) and \
                     (dst["matching_target"] == "ANY" or (ctl and _fw_side_hits(dst, dst["zone_id"], ctl, ""))):
@@ -1708,9 +1876,18 @@ def _save_fw_settings(body):
 # ---------------------------------------------------------------- versions
 def _write_json(path, data):
     tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"  # parallel writers never share a temp file
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
-    os.replace(tmp, path)
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+            f.flush()
+            os.fsync(f.fileno())  # on disk before it replaces the old file (power loss)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def _read_json(path, default):
@@ -1741,11 +1918,34 @@ def save_settings(body):
 def _vpath(vid):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", str(vid or "")):
         raise UnifiError("Invalid version id.", 400)
-    return os.path.join(VERSIONS_DIR, f"{vid}.json")
+    base = os.path.normpath(VERSIONS_DIR)
+    path = os.path.normpath(os.path.join(base, f"{vid}.json"))
+    if not path.startswith(base + os.sep):  # cannot happen with the pattern above – stated for static analysis
+        raise UnifiError("Invalid version id.", 400)
+    return path
 
 
 def _index():
-    return _read_json(os.path.join(VERSIONS_DIR, "index.json"), [])
+    idx = _read_json(os.path.join(VERSIONS_DIR, "index.json"), None)
+    if isinstance(idx, list):
+        return idx
+    # index missing or unreadable (e.g. power loss): rebuild it from the meta data in the version files
+    out = []
+    try:
+        names = sorted(n for n in os.listdir(VERSIONS_DIR) if n.endswith(".json") and n != "index.json")
+    except OSError:
+        return []
+    for n in names:
+        meta = (_read_json(os.path.join(VERSIONS_DIR, n), None) or {}).get("meta")
+        if isinstance(meta, dict) and meta.get("id") == n[:-5]:
+            out.append(meta)
+    if out:
+        log("Version index rebuilt from", len(out), "version files")
+        try:
+            _save_index(out)
+        except OSError as e:
+            log("Could not save the rebuilt version index:", e)
+    return out
 
 
 def _save_index(idx):
@@ -1764,7 +1964,7 @@ def create_version(api, kind="manual", label="", user=""):
     now = int(time.time())
     vid = time.strftime("%Y%m%d-%H%M%S", time.localtime(now)) + "-" + os.urandom(2).hex()
     clients = {}
-    ha = ha_by_mac()
+    ha = ha_by_mac(snap["clients"])
     for c in snap["clients"]:
         if c.get("mac"):
             clients[c["mac"]] = {k: c.get(k) for k in VERSION_FIELDS}
@@ -1822,7 +2022,8 @@ def _device_history(mac):
                 continue
             hit = HIST_CACHE[meta["id"]] = (mt, data.get("clients") or {}, data.get("networks") or [], data.get("aps") or [])
         out.append({"meta": meta, "record": hit[1].get(mac), "networks": hit[2], "aps": hit[3]})
-    for k in [k for k in HIST_CACHE if k not in ids]:
+    keep = set(m["id"] for m in sorted(_index(), key=lambda m: m.get("created", 0))[-HIST_CACHE_MAX:])
+    for k in [k for k in HIST_CACHE if k not in ids or k not in keep]:  # older versions are read again when needed
         HIST_CACHE.pop(k, None)
     return {"mac": mac, "versions": out}
 
@@ -1951,13 +2152,21 @@ def _check_new_devices(snap):
         _write_json(KNOWN_PATH, {c["mac"]: int(time.time()) for c in clients})
         log("Known devices initialised:", len(clients))
         return []
+    now = int(time.time())
     new = [c for c in clients if c["mac"] not in known]
+    changed = bool(new)
+    for c in clients:  # the value is "last seen" (refreshed once a day) – private MACs of phones would pile up otherwise
+        if known.get(c["mac"], 0) < now - 86400:
+            known[c["mac"]] = now
+            changed = True
+    present = {c["mac"] for c in clients}
+    for mac in [m for m, t in known.items() if m not in present and (not isinstance(t, (int, float)) or t < now - 180 * 86400)]:
+        del known[mac]
+        changed = True
+    if changed:
+        _write_json(KNOWN_PATH, known)
     if not new:
         return []
-    now = int(time.time())
-    for c in new:
-        known[c["mac"]] = now
-    _write_json(KNOWN_PATH, known)
     opt = notify_options()
     out = []
     for c in new:
@@ -2289,9 +2498,12 @@ def daily_worker():
     while True:
         try:
             ensure_daily()
-            purge_versions()
         except Exception as e:  # noqa: BLE001
             log("Daily version failed:", e)
+        try:
+            purge_versions()
+        except Exception as e:  # noqa: BLE001
+            log("Removing old versions failed:", e)
         time.sleep(600)
 
 
@@ -2299,6 +2511,7 @@ API = None
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 60  # seconds a client may take to send its request
     server_version = "dhcp-reservations/1.0"
 
     def log_message(self, fmt, *args):
@@ -2354,7 +2567,7 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         # Ingress strips the prefix; match on the path suffix to be safe.
         try:
-            m = re.search(r"/i18n/([A-Za-z-]{2,5})\.json$", path.split("?")[0]) if method == "GET" else None
+            m = re.search(r"/i18n/([A-Za-z-]{2,5})\.json$", path) if method == "GET" else None
             if m:
                 f = os.path.join(STATIC_DIR, "i18n", m.group(1) + ".json")
                 if not os.path.isfile(f):
@@ -2426,6 +2639,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, load_rules())
             if method == "POST" and path.endswith("/api/rules"):
                 return self._send(200, save_rules(self._json_body()))
+            if method == "POST" and path.endswith("/api/cert_trust"):
+                return self._send(200, API.trust_new_cert(self._json_body().get("fp")))
             if method == "POST" and path.endswith("/api/wol"):
                 return self._send(200, wake_on_lan(self._json_body()))
             if method == "POST" and path.endswith("/api/port_vlan"):
@@ -2439,7 +2654,13 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"error": "Not found"})
         except UnifiError as e:
             log("Error:", e)
-            self._send(e.status, {"error": str(e), **({"hint": e.hint} if e.hint else {})})
+            self._send(e.status, {"error": str(e), **({"hint": e.hint} if e.hint else {}), **e.extra})
+        except (TypeError, AttributeError, ValueError, KeyError) as e:
+            if method != "POST":
+                log("Unexpected error:", repr(e))
+                return self._send(500, {"error": "Internal error – details are in the app log."})
+            log("Invalid request:", path, repr(e))  # a value of the wrong type in the request body
+            self._send(400, {"error": "Invalid request – a value has the wrong type or format."})
         except Exception as e:  # noqa: BLE001
             log("Unexpected error:", repr(e))
             self._send(500, {"error": "Internal error – details are in the app log."})
@@ -2476,12 +2697,16 @@ def main():
     opts = load_options()
     API = Unifi(opts)
     log(f"Starting on port {PORT}, controller {API.base}, site {API.site}")
-    if API.pin:
-        log("Certificate pinning on:", _fmt_fp(API.pin))
-    elif not opts.get("verify_ssl", False):
+    if API.pin_cfg:
+        log("Certificate pinning on (configured):", _fmt_fp(API.pin_cfg))
+    elif API.verify:
+        log("Controller certificate is verified against the system CAs (verify_ssl)")
+    elif API.pin:
+        log("Certificate pinning on (pinned on first use):", _fmt_fp(API.pin))
+    else:
         fp = controller_fingerprint(API.base)
         if fp:
-            log("Controller certificate is not verified. To pin it, set certificate_fingerprint to:", _fmt_fp(fp))
+            API.check_pin(fp)
     threading.Thread(target=daily_worker, daemon=True).start()
     threading.Thread(target=watch_worker, daemon=True).start()
     threading.Thread(target=suspicious_worker, daemon=True).start()
