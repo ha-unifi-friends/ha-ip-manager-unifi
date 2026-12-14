@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.59.0
+
+- **Multi-select: «Fix current IP».** The selected clients keep their current address as fixed IP – nothing changes on the devices, so you can tidy up and group them in the IP plan afterwards (CleanUp). Skipped: clients that are offline or already have a fixed IP, addresses outside a known network (or outside the override network), and addresses reserved for another client. A version is saved first, as with every bulk change.
+
 ## 1.58.0
 
 - **Shelly Pro on Ethernet found in Home Assistant:** Home Assistant stores the base MAC of a Shelly, UniFi sees its Ethernet MAC (base + 3), so wired Shelly Pro devices had no HA device and no Shelly logo. When the MAC does not match, the app now also matches by the **IP** in the device's configuration URL in HA (only when exactly one HA device and one client have it), by the **hostname** `shelly…-<MAC>`, and – for wired Espressif devices – by **MAC − 1 … 3**. Matches by MAC are unchanged; a device found for two clients is used for neither. The detail panel shows how the device was matched (*Matched by*). The versions use the same rules.

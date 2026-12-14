@@ -1989,6 +1989,13 @@ function rows() {
 const BULK = { on: false, keys: new Set(), busy: false, rcT: 0 };
 const bulkDevs = () => state.clients.filter(c => BULK.keys.has(keyOf(c)));
 const bulkCl = cs => cs.filter(c => !c.is_device && c.mac); // the clients a bulk action can change
+// clients whose current address can become their fixed IP: online, no fixed IP yet, the address is in a known network
+// (the override network, if there is one) and not reserved for another client
+function bulkFixable(cs) {
+  const taken = new Set(state.clients.filter(c => c.use_fixedip && c.fixed_ip).map(c => c.fixed_ip));
+  return bulkCl(cs).map(c => ({ c, n: c.online && c.ip && !c.use_fixedip ? state.networks.find(n => n.subnet && inSubnet(c.ip, n.subnet)) : null }))
+    .filter(x => x.n && !taken.has(x.c.ip) && (!x.c.vno_id || x.c.vno_id === x.n.id));
+}
 // marks the selection in every view (table, list, tree, graph) – also for screen readers
 function bulkMarks() {
   const on = BULK.on, has = k => BULK.keys.has(k), aria = (el, a, v) => on ? el.setAttribute(a, String(v)) : el.removeAttribute(a);
@@ -2056,7 +2063,7 @@ function selPaneHtml(cs) {
   const nets = selCount(cs, c => c.network_id || "", k => `<span translate="no">${esc(netLabel(k) || "–")}</span>`);
   const vno = selCount(cl.filter(c => c.vno_id), c => c.vno_id, k => `<span translate="no">${esc(netLabel(k) || "?")}</span>`);
   const inet = FW.data ? selCount(cl, c => fwInternet(c).lvl, k => I18N.tr(FW_LVL[k]?.[0] || "Unknown")) : [];
-  const fixed = cl.filter(c => c.use_fixedip).length, online = cs.filter(c => c.online).length;
+  const fixed = cl.filter(c => c.use_fixedip).length, online = cs.filter(c => c.online).length, fixable = bulkFixable(cs).length;
   const rc = cs.filter(canReconnect).length, vnoN = cl.filter(c => c.vno_id).length;
   const btn = (act, label, cnt, title) => `<button type="button" class="btn sel-act" data-bulk="${act}" ${!cnt || BULK.busy ? "disabled" : ""} title="${esc(title)}"><span>${label}</span>${cnt != null ? ` <span class="muted">(${cnt})</span>` : ""}</button>`;
   return head + `
@@ -2066,6 +2073,7 @@ function selPaneHtml(cs) {
     <div class="sec-title">Actions</div><div class="sel-acts">
       ${btn("vno", "Override network…", cl.length, "Put the selected clients into a network (VLAN), regardless of WiFi or switch port")}
       ${btn("novno", "Remove override", vnoN, "Switch the virtual network override off")}
+      ${btn("fixip", "Fix current IP", fixable, "Keep the current address of the selected clients as their fixed IP – nothing changes on the devices; tidy up and group them in the IP plan afterwards")}
       ${btn("unres", "Release fixed IP", fixed, "Remove the fixed IP – the devices get an address from the DHCP pool again")}
       ${btn("note", "Note…", cl.length, "Set the same note for the selected clients")}
       ${btn("rc", "Reconnect WiFi", rc, "Disconnect the selected WiFi clients for a moment so they ask for a new address")}
@@ -2150,6 +2158,12 @@ async function bulkAct(act) {
     const todo = cl.filter(c => !!c.vno_id);
     if (!(await askConfirm(I18N.tr("Remove override"), I18N.tr(todo.length === 1 ? "The virtual network override of the selected client is switched off." : `The virtual network override of ${todo.length} clients is switched off.`)))) return;
     await bulkRun("remove override", todo, c => api("api/client", clientBody(c, { vno_enabled: false, vno_id: "" })));
+  } else if (act === "fixip") {
+    const todo = bulkFixable(cs), skip = cl.length - todo.length;
+    const msg = (todo.length === 1 ? I18N.tr("The selected client keeps its current address as fixed IP. Nothing changes on the device.") : I18N.tr(`${todo.length} clients keep their current address as fixed IP. Nothing changes on the devices.`))
+      + (skip ? " " + I18N.tr(`${skip} skipped (offline, already fixed, or the address is reserved for another client).`) : "");
+    if (!todo.length || !(await askConfirm(I18N.tr("Fix current IP"), msg))) return;
+    await bulkRun("fix current IPs", todo.map(x => x.c), c => { const n = todo.find(x => x.c === c).n; return api("api/client", clientBody(c, { use_fixedip: true, network_id: n.id, fixed_ip: c.ip })); });
   } else if (act === "unres") {
     const todo = cl.filter(c => c.use_fixedip);
     if (!(await askConfirm(I18N.tr("Release fixed IP"), I18N.tr(todo.length === 1 ? "The fixed IP is removed. Name and note are kept; the device gets an address from the DHCP pool again." : `${todo.length} fixed IPs are removed. Names and notes are kept; the devices get an address from the DHCP pool again.`)))) return;
