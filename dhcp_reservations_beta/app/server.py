@@ -102,6 +102,7 @@ class UnifiError(Exception):
 
 
 CONFIG_PATH_HINT = "Settings › Apps › IP Manager for UniFi › Configuration"
+INT_KEY_HINT = "Create an API key in UniFi Network › Settings › Control Plane › Integrations and enter it as api_key. " + CONFIG_PATH_HINT
 
 
 def _norm_fp(v):
@@ -348,8 +349,7 @@ class Unifi:
                 st, res = self._raw("GET", "/proxy/network/integration/v1/sites?limit=200", headers=hdr)
                 if st in (401, 403):
                     raise UnifiError("The UniFi Integration API refused access (HTTP %d)." % st, 400,
-                                     "Create an API key in UniFi Network › Settings › Control Plane › Integrations and enter it as "
-                                     "api_key. " + CONFIG_PATH_HINT)
+                                     INT_KEY_HINT)
                 data = res.get("data") if isinstance(res, dict) else None
                 self.int_site = next((x.get("id") for x in data or [] if isinstance(x, dict) and x.get("internalReference") == self.site), None)
                 if not self.int_site:
@@ -361,7 +361,7 @@ class Unifi:
             st, res = self._raw(method, full, body, headers=hdr)
         if st in (401, 403):
             raise UnifiError("The UniFi Integration API refused access (HTTP %d)." % st, 400,
-                             "Create an API key in UniFi Network › Settings › Control Plane › Integrations and enter it as api_key. " + CONFIG_PATH_HINT)
+                             INT_KEY_HINT)
         return st, res
 
     def call(self, method, path, body=None, v2=False, timeout=20):
@@ -934,13 +934,9 @@ def forget_client(api, mac):
 
 
 def load_views():
-    try:
-        with open(VIEWS_PATH, encoding="utf-8") as f:
-            data = json.load(f)
-        if isinstance(data, dict) and isinstance(data.get("views"), list):
-            return data
-    except (OSError, ValueError):
-        pass
+    data = _read_json(VIEWS_PATH, None)
+    if isinstance(data, dict) and isinstance(data.get("views"), list):
+        return data
     return {"views": [], "default": "all"}
 
 
@@ -955,10 +951,7 @@ def save_views(body):
         views.append({"id": str(v["id"])[:64], "name": str(v["name"]).strip()[:60], "state": v.get("state") or {}})
     data = {"views": views, "default": str(body.get("default") or "all")[:64]}
     with VIEWS_LOCK:
-        tmp = VIEWS_PATH + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, VIEWS_PATH)
+        _write_json(VIEWS_PATH, data)
     log("Views saved:", len(views))
     return data
 
@@ -1833,7 +1826,11 @@ def save_settings(body):
 def _vpath(vid):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", str(vid or "")):
         raise UnifiError("Invalid version id.", 400)
-    return os.path.join(VERSIONS_DIR, f"{vid}.json")
+    base = os.path.normpath(VERSIONS_DIR)
+    path = os.path.normpath(os.path.join(base, f"{vid}.json"))
+    if not path.startswith(base + os.sep):  # cannot happen with the pattern above – stated for static analysis
+        raise UnifiError("Invalid version id.", 400)
+    return path
 
 
 def _index():
@@ -2478,7 +2475,7 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         # Ingress strips the prefix; match on the path suffix to be safe.
         try:
-            m = re.search(r"/i18n/([A-Za-z-]{2,5})\.json$", path.split("?")[0]) if method == "GET" else None
+            m = re.search(r"/i18n/([A-Za-z-]{2,5})\.json$", path) if method == "GET" else None
             if m:
                 f = os.path.join(STATIC_DIR, "i18n", m.group(1) + ".json")
                 if not os.path.isfile(f):

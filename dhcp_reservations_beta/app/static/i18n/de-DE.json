@@ -1544,5 +1544,6 @@
  "This is not the certificate the controller presented.": "Das ist nicht das Zertifikat, das der Controller vorgelegt hat.",
  "Invalid request – a value has the wrong type or format.": "Ungültige Anfrage – ein Wert hat den falschen Typ oder das falsche Format.",
  "The address of Home Assistant is not known, so the app cannot check whether this rule would lock it out of the UniFi console.": "Die Adresse von Home Assistant ist nicht bekannt – die App kann daher nicht prüfen, ob diese Regel Home Assistant von der UniFi-Konsole aussperren würde.",
- "Narrow the destination, or create the rule in UniFi.": "Grenze das Ziel ein oder erstelle die Regel in UniFi."
+ "Narrow the destination, or create the rule in UniFi.": "Grenze das Ziel ein oder erstelle die Regel in UniFi.",
+ "Unused / outdated reservation": "Ungenutzte / veraltete Reservierung"
 }

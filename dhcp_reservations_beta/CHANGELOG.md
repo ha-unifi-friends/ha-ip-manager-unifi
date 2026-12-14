@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.57.0
+
+Translations, accessibility and clean-up from the full review (package 3).
+
+- **Translations:** the confidence of a recognised device type (*high / medium / low*), «ESP chip (Espressif)», the port summary in the zone matrix («all (2 devices)») and the title *New reservation* are translated.
+- **Issues:** a reservation in a network that no longer exists shows one issue instead of two. New filter **Unused / outdated reservation** in *Issues* of the sidebar.
+- **Accessibility:** the nodes of the graph are reachable for screen readers; table rows no longer carry an invalid selection attribute.
+- **Clean-up:** views are saved with the shared, durable write; the path of a version is checked so code scanning (CodeQL) can see it stays in its folder; one hint text for the Integration API key; a duplicated path split removed.
+
 ## 1.56.0
 
 Stability from the full review (package 2).

@@ -1715,7 +1715,7 @@ function computeWarnings() {
       if (c.fixed_network_id && !n) w.push(["bad", "Network no longer exists"]);
       if (!c.fixed_ip) w.push(["bad", "IP missing"]);
       else if (n && n.subnet && !inSubnet(c.fixed_ip, n.subnet)) w.push(["bad", "IP outside " + n.name]);
-      else if (!n && !c._resNet) w.push(["bad", "No matching network"]);
+      else if (!n && !c._resNet && !c.fixed_network_id) w.push(["bad", "No matching network"]); // an old id: "Network no longer exists" says it
       if (byIp[c.fixed_ip]?.length > 1) w.push(["bad", "Duplicate IP"]);
       if (c.online && c.ip && c.fixed_ip && c.ip !== c.fixed_ip) w.push(["warn", "Has " + c.ip]);
       const rn = net(c._resNet);
@@ -1750,8 +1750,8 @@ const FACETS = [
   { id: "kind", title: "Type", get: c => c.is_device ? "dev" : "client", opts: () => [["client", "Clients"], ["dev", "UniFi devices"]] },
   { id: "conn", title: "Connection", get: c => c.conn, opts: () => [["wifi", "WiFi"], ["wired", "Wired"], ["teleport", "Teleport"], ...(state.clients.some(c => c.conn === "unknown") ? [["unknown", "Unknown"]] : [])] },
   { id: "res", title: "Reservation", get: c => c.use_fixedip ? "yes" : "no", opts: () => [["yes", "With fixed IP"], ["no", "Without fixed IP"]] },
-  { id: "hint", title: "Issues", multi: c => [c._serious ? "problem" : "", ...c._warn.map(w => w[1] === "Random MAC" ? "random" : w[1] === "In DHCP pool" ? "pool" : w[1].startsWith("Expected in ") ? "wrongnet" : w[1].startsWith("Duplicate") ? "dup" : /^(Telnet|FTP) open$/.test(w[1]) ? "insecure" : ""), c._ipMismatch ? "mismatch" : "", c._vnoMiss ? "vno" : ""].filter(Boolean),
-    opts: () => [["problem", "Problems"], ["pool", "In DHCP pool"], ["mismatch", "IP is not Fixed IP"], ["vno", "Not in override VLAN"], ["random", "Random MAC"], ["dup", "Duplicates (IP / name / DNS)"], ["wrongnet", "Wrong network (rules)"], ["insecure", "Insecure ports (Telnet / FTP)"]] },
+  { id: "hint", title: "Issues", multi: c => [c._serious ? "problem" : "", ...c._warn.map(w => w[1] === "Random MAC" ? "random" : w[1] === "In DHCP pool" ? "pool" : w[1].startsWith("Expected in ") ? "wrongnet" : w[1] === "Unused reservation" || w[1] === "Network no longer exists" ? "stale" : w[1].startsWith("Duplicate") ? "dup" : /^(Telnet|FTP) open$/.test(w[1]) ? "insecure" : ""), c._ipMismatch ? "mismatch" : "", c._vnoMiss ? "vno" : ""].filter(Boolean),
+    opts: () => [["problem", "Problems"], ["pool", "In DHCP pool"], ["mismatch", "IP is not Fixed IP"], ["vno", "Not in override VLAN"], ["random", "Random MAC"], ["dup", "Duplicates (IP / name / DNS)"], ["wrongnet", "Wrong network (rules)"], ["insecure", "Insecure ports (Telnet / FTP)"], ["stale", "Unused / outdated reservation"]] },
   { id: "fresh", title: "New", multi: c => { if (!c.first_seen) return []; const d = (Date.now() / 1000 - c.first_seen) / 86400; return [d <= 1 ? "1" : "", d <= 7 ? "7" : "", d <= 30 ? "30" : ""].filter(Boolean); },
     opts: () => [["1", "First seen today"], ["7", "First seen in the last 7 days"], ["30", "First seen in the last 30 days"]] },
   { id: "seen", title: "Inactive", multi: c => { if (c.is_device || c.online || c.conn === "teleport") return []; if (!c.last_seen) return ["never"]; const d = (Date.now() / 1000 - c.last_seen) / 86400; return [d > 30 ? "30" : "", d > 90 ? "90" : "", d > 365 ? "365" : ""].filter(Boolean); },
@@ -1952,7 +1952,7 @@ const bulkCl = cs => cs.filter(c => !c.is_device && c.mac); // the clients a bul
 // marks the selection in every view (table, list, tree, graph) – also for screen readers
 function bulkMarks() {
   const on = BULK.on, has = k => BULK.keys.has(k), aria = (el, a, v) => on ? el.setAttribute(a, String(v)) : el.removeAttribute(a);
-  for (const tr of document.querySelectorAll("#tbody tr[data-k]")) { const v = has(tr.dataset.k); tr.classList.toggle("picked", v); aria(tr, "aria-selected", v); }
+  for (const tr of document.querySelectorAll("#tbody tr[data-k]")) tr.classList.toggle("picked", has(tr.dataset.k)); // aria-selected is not valid on plain table rows
   for (const b of document.querySelectorAll("#cardList .lc[data-k]")) { const v = has(b.dataset.k); b.classList.toggle("picked", v); aria(b, "aria-pressed", v); }
   for (const b of document.querySelectorAll("#topoTree [data-ttdev]")) { const c = devByMac(b.dataset.ttdev); b.classList.toggle("picked", !!c && has(keyOf(c))); }
   for (const g of document.querySelectorAll("#relGraph g[data-reln]")) { const c = relDev(g.dataset.reln); g.classList.toggle("picked", !!c && has(keyOf(c))); } // nodes known by IP too
@@ -3376,7 +3376,7 @@ function fwInfoHtml(c) {
   const paused = fwPausedEffects(c), changing = paused.filter(x => x.now.lvl !== x.then.lvl), still = paused.filter(x => x.now.lvl === x.then.lvl && x.named);
   return `<details class="fw-info" id="fwInfo"${store.get("fwInfoOpen", false) ? " open" : ""}><summary class="sec-title fi-sum"><span>Firewall</span><span class="fm-chev" aria-hidden="true">▾</span></summary><div class="card fw-card">
     <dl class="kv" style="margin:0"><dt>Zone</dt><dd>${z ? `<button type="button" class="link" data-fwzone="${esc(z.id)}" translate="no" title="Open the zone in the firewall view">${esc(z.name)}</button>` : `<span class="muted">unknown</span>`}</dd>
-    <dt>Device type</dt><dd>${cl ? `<span title="${esc(cl.why.join("\n"))}">${esc(cl.p.name)}</span> <span class="muted">(${cl.set ? "set by you" : fwConfTxt(cl.conf)})</span>` : `<span class="muted">not recognised</span>`}</dd></dl>
+    <dt>Device type</dt><dd>${cl ? `<span title="${esc(cl.why.join("\n"))}">${esc(cl.p.name)}</span> <span class="muted">(<span>${cl.set ? "set by you" : fwConfTxt(cl.conf)}</span>)</span>` : `<span class="muted">not recognised</span>`}</dd></dl>
     ${eff.length ? `<div class="fw-strips">${strip("out", "Reaches")}${strip("in", "Reachable from")}</div>` : ""}
     ${d?.f.length ? `<div class="fw-finds">${d.f.map(f => `<span class="fa-f ${f.sev}">${f.html}</span>`).join("")}</div>` : ""}
     ${eff.length ? `<div class="sec-sub">What applies to this client</div><div class="imp-table fw-eff"><table><thead><tr><th>Zone</th><th>Client → zone</th><th>Zone → client</th></tr></thead><tbody>${eff.map(x => `<tr${x.z.id === z.id ? ' class="own"' : ""}><td><span class="zchip" translate="no">${esc(x.z.name)}</span>${x.z.id === z.id ? ` <span class="muted">(own)</span>` : ""}</td><td>${cell(x.out)}</td><td>${cell(x.inc)}</td></tr>`).join("")}</tbody></table></div><p class="hint" style="margin:6px 0 0">The first matching rule decides (UniFi's order). The zone defaults are the built-in rules at the end.</p>` : ""}
@@ -3684,7 +3684,7 @@ function fwClassify(c) {
     const pt = (m.port || []).find(x => open.includes(x)); if (pt) hit(0.6, `Port ${pt} open`);
     if (m.host && c.hostname && m.host.test(c.hostname)) hit(0.6, `Hostname “${c.hostname}”`);
     if (m.host && c.name && m.host.test(c.name)) hit(0.45, `Name “${c.name}”`);
-    if (m.chip && /espressif/i.test(vendor) && why.length) hit(0.25, "ESP chip (Espressif)");
+    if (m.chip && /espressif/i.test(vendor) && why.length) hit(0.25, I18N.tr("ESP chip (Espressif)"));
     if (m.vendor && m.vendor.test(vendor)) hit(0.35, `Vendor ${vendor}`);
     if (m.random && isRandomMac(c.mac)) hit(0.3, "Private (random) MAC");
     const conf = 1 - miss; if (conf > (best?.conf || 0)) best = { p, conf, why };
@@ -4217,9 +4217,9 @@ const fwTidyAllCalc = () => { const ts = fwZones().map(z => fwTidy(z.id)), n = t
 // "TCP 80,443", "UDP 123 → 3 Domains", "all" – what a rule lets through or blocks
 function fwPortLabel(p) {
   const proto = fwProto(p), port = fwPortText(p.destination), dt = fwTarget(p.destination);
-  let w = proto === "All" && port === "Any" ? "all" : `${proto === "All" ? "" : proto + " "}${port === "Any" ? "" : port}`.trim();
+  let w = proto === "All" && port === "Any" ? I18N.tr("all") : `${proto === "All" ? "" : proto + " "}${port === "Any" ? "" : port}`.trim();
   if (dt !== "ANY") w += ` → ${fwEpText(p.destination).txt}`;
-  if (fwTarget(p.source) !== "ANY") w += ` (${fwEpText(p.source).txt})`;
+  if (fwTarget(p.source) !== "ANY") w += ` (${I18N.tr(fwEpText(p.source).txt)})`;
   return w;
 }
 const fwPortsSum = (ps, max = 3) => { const l = [...new Set(ps.map(fwPortLabel))]; return l.slice(0, max).join(" · ") + (l.length > max ? ` · +${l.length - max}` : ""); };
@@ -4401,7 +4401,7 @@ function relDraw() {
     const shape = k === "inet" ? `<rect class="core" x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" rx="4"/>` : `<circle class="core" r="${r.toFixed(1)}"/>`;
     return `<g class="rel-n nk-${k}" data-reln="${esc(n)}" tabindex="0" role="button" aria-label="${esc(relLabel(n))}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><title>${esc([relLabel(n), relIp(n), s].filter(Boolean).join(" · "))}</title>${shape}${G.icon(n, r)}<text class="rel-l" x="${(r + 5).toFixed(1)}" y="${s ? -1 : 4}" translate="no">${esc(lbl(n))}</text>${s ? `<text class="rel-s" x="${(r + 5).toFixed(1)}" y="11" translate="no">${esc(s)}</text>` : ""}</g>`;
   };
-  box.innerHTML = `<svg class="rel-svg${REL.labels ? "" : " no-lbl"}" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Network topology"><rect class="rel-bg" width="${W}" height="${H}"/><g class="rel-vp" transform="translate(${v.x.toFixed(1)},${v.y.toFixed(1)}) scale(${v.k.toFixed(3)})">
+  box.innerHTML = `<svg class="rel-svg${REL.labels ? "" : " no-lbl"}" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="group" aria-label="Network topology"><rect class="rel-bg" width="${W}" height="${H}"/><g class="rel-vp" transform="translate(${v.x.toFixed(1)},${v.y.toFixed(1)}) scale(${v.k.toFixed(3)})">
     ${list.map(line).join("")}
     ${nodes.map(node).join("")}</g></svg><div class="rel-zoom"><button type="button" class="btn sm" data-relzoom="in" title="Zoom in">+</button><button type="button" class="btn sm" data-relzoom="out" title="Zoom out">−</button><button type="button" class="btn sm" data-relzoom="auto" title="Auto zoom – show everything"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button><button type="button" class="btn sm" data-relzoom="fit" title="Reset the view and the layout">⟲</button><button type="button" class="btn sm" data-relzoom="labels" aria-pressed="${REL.labels}" title="${REL.labels ? "Hide labels" : "Show labels"}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg></button></div>`;
   const byKey = new Map(list.map(e => [e.a + "|" + e.b, e]));
@@ -4595,7 +4595,7 @@ function openPanel(c, tab) {
   hideSelPane();
   if (state.returnTo && c?.mac !== state.returnMac) state.returnTo = null; // user moved on to another device
   $("#colPanel").hidden = true; state.sel = c; $("#detail").hidden = false; $("#side").classList.remove("open"); // not closeCols(): it would bring the selection pane back
-  $("#dTitle").textContent = c ? (c.name || c.hostname || c.mac || "Client") : "New reservation";
+  $("#dTitle").textContent = c ? (c.name || c.hostname || c.mac || "Client") : I18N.tr("New reservation"); // the title is not translated (device names)
   $("#tabInfo").hidden = !c;
   if (c) renderInfo();
   fillForm(c);

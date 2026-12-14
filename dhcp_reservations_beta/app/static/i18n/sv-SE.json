@@ -1544,5 +1544,6 @@
  "This is not the certificate the controller presented.": "Det här är inte certifikatet som styrenheten visade.",
  "Invalid request – a value has the wrong type or format.": "Ogiltig begäran – ett värde har fel typ eller format.",
  "The address of Home Assistant is not known, so the app cannot check whether this rule would lock it out of the UniFi console.": "Home Assistants adress är okänd, så appen kan inte kontrollera om regeln skulle stänga ute den från UniFi-konsolen.",
- "Narrow the destination, or create the rule in UniFi.": "Begränsa målet eller skapa regeln i UniFi."
+ "Narrow the destination, or create the rule in UniFi.": "Begränsa målet eller skapa regeln i UniFi.",
+ "Unused / outdated reservation": "Oanvänd / inaktuell reservation"
 }
