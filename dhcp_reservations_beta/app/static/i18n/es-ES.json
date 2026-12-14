@@ -1554,5 +1554,19 @@
  "Keep the current address of the selected clients as their fixed IP – nothing changes on the devices; tidy up and group them in the IP plan afterwards": "Conservar la dirección actual de los clientes seleccionados como IP fija – nada cambia en los dispositivos; después ordenar y agrupar en el plan IP",
  "The selected client keeps its current address as fixed IP. Nothing changes on the device.": "El cliente seleccionado conserva su dirección actual como IP fija. Nada cambia en el dispositivo.",
  "{0} clients keep their current address as fixed IP. Nothing changes on the devices.": "{0} clientes conservan su dirección actual como IP fija. Nada cambia en los dispositivos.",
- "{0} skipped (offline, already fixed, or the address is reserved for another client).": "{0} omitidos (sin conexión, ya fijados o la dirección está reservada para otro cliente)."
+ "{0} skipped (offline, already fixed, or the address is reserved for another client).": "{0} omitidos (sin conexión, ya fijados o la dirección está reservada para otro cliente).",
+ "{0} failed": "{0} fallidos",
+ "{0} not done (stopped)": "{0} sin hacer (detenido)",
+ "{0} applied": "{0} aplicados",
+ "{0} renamed": "{0} renombrados",
+ "Stop": "Detener",
+ "Stopping after this device …": "Se detiene tras este dispositivo …",
+ "Saving a version …": "Guardando una versión …",
+ "Refreshing …": "Actualizando …",
+ "Reconnecting WiFi clients …": "Reconectando clientes Wi-Fi …",
+ "Waiting for the devices to reconnect … {0} s": "Esperando a que los dispositivos se reconecten … {0} s",
+ "The version could not be saved – nothing was changed.": "No se pudo guardar la versión – no se ha cambiado nada.",
+ "Restore version": "Restaurar versión",
+ "CSV import": "Importación CSV",
+ "Names from Home Assistant": "Nombres de Home Assistant"
 }

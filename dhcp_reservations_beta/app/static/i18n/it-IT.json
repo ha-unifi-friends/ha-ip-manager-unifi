@@ -1554,5 +1554,19 @@
  "Keep the current address of the selected clients as their fixed IP – nothing changes on the devices; tidy up and group them in the IP plan afterwards": "Mantieni l'indirizzo attuale dei client selezionati come IP fisso – sui dispositivi non cambia nulla; poi riordina e raggruppa nel piano IP",
  "The selected client keeps its current address as fixed IP. Nothing changes on the device.": "Il client selezionato mantiene l'indirizzo attuale come IP fisso. Sul dispositivo non cambia nulla.",
  "{0} clients keep their current address as fixed IP. Nothing changes on the devices.": "{0} client mantengono l'indirizzo attuale come IP fisso. Sui dispositivi non cambia nulla.",
- "{0} skipped (offline, already fixed, or the address is reserved for another client).": "{0} saltati (offline, già fissati o indirizzo riservato a un altro client)."
+ "{0} skipped (offline, already fixed, or the address is reserved for another client).": "{0} saltati (offline, già fissati o indirizzo riservato a un altro client).",
+ "{0} failed": "{0} non riusciti",
+ "{0} not done (stopped)": "{0} non eseguiti (interrotto)",
+ "{0} applied": "{0} applicati",
+ "{0} renamed": "{0} rinominati",
+ "Stop": "Interrompi",
+ "Stopping after this device …": "Interruzione dopo questo dispositivo …",
+ "Saving a version …": "Salvataggio di una versione …",
+ "Refreshing …": "Aggiornamento …",
+ "Reconnecting WiFi clients …": "Riconnessione dei client Wi-Fi …",
+ "Waiting for the devices to reconnect … {0} s": "In attesa che i dispositivi si riconnettano … {0} s",
+ "The version could not be saved – nothing was changed.": "Impossibile salvare la versione – non è stato modificato nulla.",
+ "Restore version": "Ripristina versione",
+ "CSV import": "Importazione CSV",
+ "Names from Home Assistant": "Nomi da Home Assistant"
 }

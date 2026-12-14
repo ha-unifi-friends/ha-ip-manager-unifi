@@ -1075,6 +1075,11 @@ a.pchip:hover{background:color-mix(in srgb,var(--accent) 28%,transparent)}
 .imp-table .opt{padding:0}
 .prog{height:4px;background:var(--chip);border-radius:2px;overflow:hidden;flex:1;min-width:120px}
 .prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+/* progress of a bulk change */
+.prog-in{display:grid;gap:10px;padding:18px}.prog-in h2{margin:0;font-size:15px}
+.prog-line{font-size:13.5px;min-height:20px}.prog-name{font-size:13px;font-weight:600;min-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prog.prog-big{height:8px;border-radius:4px;flex:none}
+.prog-fails{margin:0;padding:8px 10px 8px 26px;max-height:160px;overflow:auto;font-size:12.5px;color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent);border-radius:8px}
 #toast{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 #toast.show{opacity:1}
 .menu-btn{display:none;color:var(--accent);padding:5px 8px;align-items:center}
@@ -1599,6 +1604,16 @@ window.I18N = (() => {
     <div class="actions"><button class="btn" type="button" id="askNo">Cancel</button><button class="btn primary" type="submit" id="askOk">Confirm</button></div>
   </form>
 </dialog>
+<dialog id="dlgProg" class="small prog-dlg" aria-labelledby="progTitle">
+  <div class="prog-in">
+    <h2 id="progTitle"></h2>
+    <div class="prog-line" aria-live="polite"><span id="progPhase"></span> <span id="progCount" class="muted"></span></div>
+    <div id="progName" class="prog-name" translate="no"></div>
+    <div class="prog prog-big"><i id="progBar"></i></div>
+    <ul id="progFails" class="prog-fails" hidden></ul>
+    <div class="actions"><button class="btn" type="button" id="progStop">Stop</button><button class="btn primary" type="button" id="progClose" hidden>Close</button></div>
+  </div>
+</dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="pcTip" class="pc-tip" role="tooltip" hidden></div>
 
@@ -1986,7 +2001,7 @@ function rows() {
 }
 
 // ---------- bulk changes: select several devices in the table or the list, then change them together ----------
-const BULK = { on: false, keys: new Set(), busy: false, rcT: 0 };
+const BULK = { on: false, keys: new Set(), busy: false };
 const bulkDevs = () => state.clients.filter(c => BULK.keys.has(keyOf(c)));
 const bulkCl = cs => cs.filter(c => !c.is_device && c.mac); // the clients a bulk action can change
 // clients whose current address can become their fixed IP: online, no fixed IP yet, the address is in a known network
@@ -2131,13 +2146,15 @@ function bulkAsk(act, cs) {
     d.showModal(); (net ? $("#bulkNet") : $("#bulkNote")).focus();
   });
 }
-async function bulkRun(label, cs, fn) {
+async function bulkRun(label, cs, fn, title) {
   BULK.busy = true; renderBulk();
-  if (!(await autoVersion(`Before bulk change: ${label}`))) { BULK.busy = false; renderBulk(); return; }
-  let ok = 0; const fails = [];
-  for (const c of cs) { try { await fn(c); ok++; } catch (e) { fails.push(`${devName(c)}: ${e.message}`); } }
-  toast(fails.length ? `${ok} changed, ${fails.length} failed – ${fails[0]}` : `${ok} changed`);
-  try { await load(); } finally { BULK.busy = false; renderBulk(); } // the buttons come back with the new data
+  const P = progStart(I18N.tr(title), cs.length); P.phase("Saving a version …");
+  if (!(await autoVersion(`Before bulk change: ${label}`))) { P.abort(I18N.tr("The version could not be saved – nothing was changed.")); BULK.busy = false; renderBulk(); return; }
+  let ok = 0, n = 0;
+  for (const c of cs) { if (P.stopped) break; P.item(++n, cs.length, devName(c)); try { await fn(c); ok++; } catch (e) { P.fail(devName(c), e.message); } P.tick(n, cs.length); }
+  BULK.busy = false; // the buttons come back with the new data
+  await P.finish(progSummary(ok, n - ok, cs.length - n));
+  renderBulk();
 }
 async function bulkAct(act) {
   if (act === "all") { for (const c of rows()) BULK.keys.add(keyOf(c)); renderAll(); return; }
@@ -2146,31 +2163,31 @@ async function bulkAct(act) {
   if (act === "fw") { openWizFor(cl); return; }
   if (act === "rc") {
     const rc = cs.filter(canReconnect); if (!(await askConfirm(I18N.tr("Reconnect WiFi"), I18N.tr(rc.length === 1 ? "The selected WiFi client is disconnected for a moment." : `${rc.length} WiFi clients are disconnected for a moment, one per second.`)))) return;
-    BULK.busy = true; renderBulk(); let ok = 0;
-    for (const c of rc) { try { await api("api/reconnect", { mac: c.mac }); ok++; } catch {} await new Promise(r => setTimeout(r, 1000)); }
-    BULK.busy = false; renderBulk(); toast(`${ok} reconnected`); clearTimeout(BULK.rcT); BULK.rcT = setTimeout(() => load(), 15000); return;
+    BULK.busy = true; renderBulk();
+    const P = progStart(I18N.tr("Reconnect WiFi"), rc.length), r = await reconnectAll(rc, P);
+    BULK.busy = false; await P.finish(progSummary(r.ok, r.fail, 0, "reconnected"), 15); renderBulk(); return; // the devices need a moment to come back
   }
   if (act === "vno") {
     const nid = await bulkAsk("vno", cl); if (!nid) return;
     const todo = cl.filter(c => !(c.use_fixedip && c._resNet && c._resNet !== nid));
-    await bulkRun("network override", todo, c => api("api/client", clientBody(c, { vno_enabled: true, vno_id: nid })));
+    await bulkRun("network override", todo, c => api("api/client", clientBody(c, { vno_enabled: true, vno_id: nid })), "Override network");
   } else if (act === "novno") {
     const todo = cl.filter(c => !!c.vno_id);
     if (!(await askConfirm(I18N.tr("Remove override"), I18N.tr(todo.length === 1 ? "The virtual network override of the selected client is switched off." : `The virtual network override of ${todo.length} clients is switched off.`)))) return;
-    await bulkRun("remove override", todo, c => api("api/client", clientBody(c, { vno_enabled: false, vno_id: "" })));
+    await bulkRun("remove override", todo, c => api("api/client", clientBody(c, { vno_enabled: false, vno_id: "" })), "Remove override");
   } else if (act === "fixip") {
     const todo = bulkFixable(cs), skip = cl.length - todo.length;
     const msg = (todo.length === 1 ? I18N.tr("The selected client keeps its current address as fixed IP. Nothing changes on the device.") : I18N.tr(`${todo.length} clients keep their current address as fixed IP. Nothing changes on the devices.`))
       + (skip ? " " + I18N.tr(`${skip} skipped (offline, already fixed, or the address is reserved for another client).`) : "");
     if (!todo.length || !(await askConfirm(I18N.tr("Fix current IP"), msg))) return;
-    await bulkRun("fix current IPs", todo.map(x => x.c), c => { const n = todo.find(x => x.c === c).n; return api("api/client", clientBody(c, { use_fixedip: true, network_id: n.id, fixed_ip: c.ip })); });
+    await bulkRun("fix current IPs", todo.map(x => x.c), c => { const n = todo.find(x => x.c === c).n; return api("api/client", clientBody(c, { use_fixedip: true, network_id: n.id, fixed_ip: c.ip })); }, "Fix current IP");
   } else if (act === "unres") {
     const todo = cl.filter(c => c.use_fixedip);
     if (!(await askConfirm(I18N.tr("Release fixed IP"), I18N.tr(todo.length === 1 ? "The fixed IP is removed. Name and note are kept; the device gets an address from the DHCP pool again." : `${todo.length} fixed IPs are removed. Names and notes are kept; the devices get an address from the DHCP pool again.`)))) return;
-    await bulkRun("release fixed IPs", todo, c => api("api/unreserve", { mac: c.mac }));
+    await bulkRun("release fixed IPs", todo, c => api("api/unreserve", { mac: c.mac }), "Release fixed IP");
   } else if (act === "note") {
     const note = await bulkAsk("note", cl); if (note == null) return;
-    await bulkRun("note", cl, c => api("api/client", clientBody(c, { note })));
+    await bulkRun("note", cl, c => api("api/client", clientBody(c, { note })), "Set note");
   }
 }
 $("#paneSel").addEventListener("keydown", e => { const m = (e.key === "Enter" || e.key === " ") && e.target.closest("[data-smx]"); if (m) { e.preventDefault(); selMxOpen(+m.dataset.smx); } });
@@ -5173,6 +5190,38 @@ function bindSort(id, render) {
 }
 // ---- reconnect (UniFi kick-sta): only online Wi-Fi clients whose current IP differs from the new fixed IP
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// ---------- progress of a bulk change: one dialog for all of them; refreshes the data when done ----------
+const PROG = { run: false, stop: false, fails: 0 };
+function progStart(title, total) {
+  Object.assign(PROG, { run: true, stop: false, fails: 0 });
+  $("#progTitle").textContent = title; $("#progFails").innerHTML = ""; $("#progFails").hidden = true; $("#progBar").style.width = "0";
+  $("#progStop").hidden = false; $("#progStop").disabled = false; $("#progClose").hidden = true;
+  const line = (phase, count = "", name = "") => { $("#progPhase").textContent = phase; $("#progCount").textContent = count; $("#progName").textContent = name; };
+  line("");
+  if (!$("#dlgProg").open) $("#dlgProg").showModal();
+  return {
+    get stopped() { return PROG.stop; },
+    phase: t => line(I18N.tr(t)),
+    // item i of n is being changed now (phase: what happens, e.g. reconnecting)
+    item: (i, n, name, phase = "") => { line(phase ? I18N.tr(phase) : "", `${i} / ${n}`, name || ""); $("#progBar").style.width = `${Math.round((i - 1) / n * 100)}%`; },
+    tick: (i, n) => { $("#progBar").style.width = `${Math.round(i / n * 100)}%`; },
+    fail: (name, msg) => { PROG.fails++; $("#progFails").hidden = false; $("#progFails").insertAdjacentHTML("beforeend", `<li><b translate="no">${esc(name)}</b>: <span>${esc(msg)}</span></li>`); },
+    abort: msg => { PROG.run = false; $("#progStop").hidden = true; line(msg); $("#progClose").hidden = false; },
+    // wait (seconds, e.g. for reconnecting devices), refresh the data, then show the summary – closes by itself without errors
+    async finish(summary, wait = 0) {
+      $("#progStop").hidden = true; $("#progBar").style.width = "100%";
+      for (let t = wait; t > 0; t--) { line(I18N.tr(`Waiting for the devices to reconnect … ${t} s`)); await sleep(1000); }
+      line(I18N.tr("Refreshing …"));
+      try { await load(); } catch {}
+      PROG.run = false; line(summary); $("#progClose").hidden = false; $("#progClose").focus();
+      if (!PROG.fails && !PROG.stop) setTimeout(() => { if (!PROG.run && $("#dlgProg").open) $("#dlgProg").close(); }, 1500);
+    },
+  };
+}
+const progSummary = (ok, fail, left, what = "changed") => [I18N.tr(`${ok} ${what}`), fail ? I18N.tr(`${fail} failed`) : "", left ? I18N.tr(`${left} not done (stopped)`) : ""].filter(Boolean).join(" · ");
+$("#dlgProg").addEventListener("cancel", e => { if (PROG.run) e.preventDefault(); });
+$("#progStop").addEventListener("click", () => { PROG.stop = true; $("#progStop").disabled = true; $("#progPhase").textContent = I18N.tr("Stopping after this device …"); });
+$("#progClose").addEventListener("click", () => $("#dlgProg").close());
 const needsNewIp = (c, ip) => !!c && !!ip && !!c.online && !!c.ip && c.ip !== ip;
 const canReconnect = c => !!c && !!c.mac && !c.is_device && c.conn === "wifi" && !!c.online;
 // a small yes / no dialog: askConfirm("Title", "Text", "Confirm") → true / false
@@ -5232,10 +5281,12 @@ $("#btnReconnect").addEventListener("click", async () => {
   finally { setTimeout(() => { b.innerHTML = RC_LABEL; if (state.sel === c) b.disabled = !canReconnect(c); }, 3000); }
 });
 const renewNote = c => canReconnect(c) ? "" : c.conn === "wired" ? "Wired – takes the new IP at its next DHCP renewal" : "Takes the new IP at its next DHCP renewal";
-async function reconnectAll(cs) {
+async function reconnectAll(cs, P) {
   let ok = 0, fail = 0;
   for (let i = 0; i < cs.length; i++) {
+    P?.item(i + 1, cs.length, devName(cs[i]), "Reconnecting WiFi clients …");
     try { await api("api/reconnect", { mac: cs[i].mac }); ok++; } catch { fail++; }
+    P?.tick(i + 1, cs.length);
     if (i < cs.length - 1) await sleep(1000);
   }
   return { ok, fail };
@@ -5304,28 +5355,29 @@ async function applyImport() {
   if (IMP.done) { $("#dlgImport").close(); return; }
   const todo = IMP.plans.filter(p => (p.status === "new" || p.status === "chg") && p.sel);
   IMP.running = true; renderImport();
-  if (!await autoVersion(IMP.mode === "restore" ? `Before restore of ${IMP.restoreOf}` : "Before CSV import")) { IMP.running = false; renderImport(); return; }
-  $("#impProg").hidden = false;
+  const P = progStart(I18N.tr(IMP.mode === "restore" ? "Restore version" : "CSV import"), todo.length); P.phase("Saving a version …");
+  if (!await autoVersion(IMP.mode === "restore" ? `Before restore of ${IMP.restoreOf}` : "Before CSV import")) { P.abort(I18N.tr("The version could not be saved – nothing was changed.")); IMP.running = false; renderImport(); return; }
   let i = 0;
   for (const p of todo) {
+    if (P.stopped) break;
+    P.item(i + 1, todo.length, p.d.name || p.c?.name || p.mac);
     const body = { mac: p.mac, name: p.d.name, note: p.d.note, use_fixedip: p.d.use_fixedip, network_id: p.d.network_id, fixed_ip: p.d.fixed_ip, local_dns_record_enabled: p.d.local_dns_record_enabled, local_dns_record: p.d.local_dns_record };
     if (p.hasAp) { body.fixed_ap_enabled = p.d.fixed_ap_enabled; body.fixed_ap_mac = p.d.fixed_ap_mac; }
     try { await api("api/client", body); p.status = "ok"; }
-    catch (e) { p.status = "fail"; p.result = e.message; }
-    $("#impProg i").style.width = (++i / todo.length * 100) + "%";
+    catch (e) { p.status = "fail"; p.result = e.message; P.fail(p.d.name || p.mac, e.message); }
+    P.tick(++i, todo.length);
   }
   let rcTxt = "";
   if ($("#impRc").checked && !$("#impRcWrap").hidden) {
     const aff = todo.filter(p => p.status === "ok" && needsNewIp(p.c, p.d.use_fixedip ? p.d.fixed_ip : ""));
     const wifi = aff.filter(p => canReconnect(p.c));
-    if (wifi.length) { toast(`Reconnecting ${wifi.length} Wi-Fi ${wifi.length === 1 ? "client" : "clients"} …`); rcTxt = rcSummary(await reconnectAll(wifi.map(p => p.c)), aff.length - wifi.length); }
+    if (wifi.length && !P.stopped) rcTxt = rcSummary(await reconnectAll(wifi.map(p => p.c), P), aff.length - wifi.length);
   }
   IMP.running = false; IMP.done = true;
-  const ok = todo.filter(p => p.status === "ok").length, fail = todo.length - ok;
+  const ok = todo.filter(p => p.status === "ok").length, fail = todo.filter(p => p.status === "fail").length;
   IMP.filter = fail ? "fail" : "all";
-  toast((fail ? `${ok} applied, ${fail} failed` : `${ok} ${ok === 1 ? "entry" : "entries"} applied`) + (rcTxt ? ` · ${rcTxt}` : ""));
-  if (rcTxt) setTimeout(() => load(), 20000);
-  renderImport(); load();
+  renderImport();
+  await P.finish(progSummary(ok, fail, i < todo.length ? todo.length - i : 0, "applied") + (rcTxt ? ` · ${I18N.tr(rcTxt)}` : ""), rcTxt ? 20 : 0);
 }
 $("#impFile").addEventListener("change", e => readImport(e.target.files[0]));
 const drop = $("#impDrop");
@@ -5560,27 +5612,28 @@ async function applySub() {
   if (SUB.done) { $("#dlgSub").close(); return; }
   const todo = SUB.rows.filter(r => r.status === "chg" && r.sel);
   SUB.running = true; renderSub();
-  if (!await autoVersion("Before replace subnet")) { SUB.running = false; renderSub(); return; }
-  $("#subProg").hidden = false;
+  const P = progStart(I18N.tr("Replace subnet"), todo.length); P.phase("Saving a version …");
+  if (!await autoVersion("Before replace subnet")) { P.abort(I18N.tr("The version could not be saved – nothing was changed.")); SUB.running = false; renderSub(); return; }
   let i = 0;
   for (const r of todo) {
+    if (P.stopped) break;
     const c = r.c;
+    P.item(i + 1, todo.length, devName(c));
     try {
       await api("api/client", { mac: c.mac, name: c.name || "", note: c.note || "", use_fixedip: true, network_id: r.n.id, fixed_ip: r.nip, local_dns_record_enabled: !!c.local_dns_record_enabled, local_dns_record: c.local_dns_record || "" });
       r.status = "ok";
-    } catch (e) { r.status = "fail"; r.result = e.message; }
-    $("#subProg i").style.width = (++i / todo.length * 100) + "%";
+    } catch (e) { r.status = "fail"; r.result = e.message; P.fail(devName(c), e.message); }
+    P.tick(++i, todo.length);
   }
   let rcTxt = "";
   if ($("#subRc").checked && !$("#subRcWrap").hidden) {
     const aff = todo.filter(r => r.status === "ok" && needsNewIp(r.c, r.nip)), wifi = aff.filter(r => canReconnect(r.c));
-    if (wifi.length) { toast(`Reconnecting ${wifi.length} Wi-Fi ${wifi.length === 1 ? "client" : "clients"} …`); rcTxt = rcSummary(await reconnectAll(wifi.map(r => r.c)), aff.length - wifi.length); }
+    if (wifi.length && !P.stopped) rcTxt = rcSummary(await reconnectAll(wifi.map(r => r.c), P), aff.length - wifi.length);
   }
   SUB.running = false; SUB.done = true;
-  const ok = todo.filter(r => r.status === "ok").length;
-  toast((ok === todo.length ? `${ok} ${ok === 1 ? "reservation" : "reservations"} moved` : `${ok} moved, ${todo.length - ok} failed`) + (rcTxt ? ` · ${rcTxt}` : ""));
-  if (rcTxt) setTimeout(() => load(), 20000);
-  renderSub(); load();
+  const ok = todo.filter(r => r.status === "ok").length, fail = todo.filter(r => r.status === "fail").length;
+  renderSub();
+  await P.finish(progSummary(ok, fail, todo.length - i) + (rcTxt ? ` · ${I18N.tr(rcTxt)}` : ""), rcTxt ? 20 : 0);
 }
 $("#subApply").addEventListener("click", applySub);
 $("#subRc").addEventListener("change", () => renderSub());
@@ -5774,19 +5827,21 @@ async function applyHa() {
   if (HAN.done) { $("#dlgHa").close(); return; }
   const todo = HAN.rows.filter(r => (r.status === "rename" || r.status === "near") && r.sel);
   HAN.running = true; renderHa();
-  if (!await autoVersion("Before names from HA")) { HAN.running = false; renderHa(); return; }
-  $("#haProg").hidden = false;
+  const P = progStart(I18N.tr("Names from Home Assistant"), todo.length); P.phase("Saving a version …");
+  if (!await autoVersion("Before names from HA")) { P.abort(I18N.tr("The version could not be saved – nothing was changed.")); HAN.running = false; renderHa(); return; }
   let i = 0;
   for (const r of todo) {
+    if (P.stopped) break;
+    P.item(i + 1, todo.length, r.h.proposed || devName(r.c));
     try { await api("api/client", clientBody(r.c, { name: r.h.proposed })); r.status = "ok"; }
-    catch (e) { r.status = "fail"; r.result = e.message; }
-    $("#haProg i").style.width = (++i / todo.length * 100) + "%";
+    catch (e) { r.status = "fail"; r.result = e.message; P.fail(devName(r.c), e.message); }
+    P.tick(++i, todo.length);
   }
   HAN.running = false; HAN.done = true;
-  const ok = todo.filter(r => r.status === "ok").length;
-  HAN.filter = ok === todo.length ? "ok" : "fail";
-  toast(ok === todo.length ? `${ok} ${ok === 1 ? "client" : "clients"} renamed` : `${ok} renamed, ${todo.length - ok} failed`);
-  renderHa(); load();
+  const ok = todo.filter(r => r.status === "ok").length, fail = todo.filter(r => r.status === "fail").length;
+  HAN.filter = fail ? "fail" : "ok";
+  renderHa();
+  await P.finish(progSummary(ok, fail, todo.length - i, "renamed"));
 }
 $("#haApply").addEventListener("click", applyHa);
 for (const id of ["#haCancel", "#haClose"]) $(id).addEventListener("click", () => { if (!HAN.running) $("#dlgHa").close(); });
