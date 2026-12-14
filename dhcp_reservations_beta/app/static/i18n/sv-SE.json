@@ -1611,5 +1611,8 @@
  "Not enough room for a reserve after each group – the groups follow each other directly.": "Inte tillräckligt med plats för en reserv efter varje grupp – grupperna följer direkt efter varandra.",
  "The fixed IPs do not fit below the DHCP pool – it needs at least {0} addresses for {1} dynamic clients.": "De fasta IP-adresserna får inte plats under DHCP-poolen – den behöver minst {0} adresser för {1} dynamiska klienter.",
  "{0} reconnects": "{0} återanslutningar",
- "{0} reconnect": "{0} återanslutning"
+ "{0} reconnect": "{0} återanslutning",
+ "{0} is still used by {1} – CleanUp can move it once that device has left the address": "{0} används fortfarande av {1} – CleanUp kan flytta den när enheten har lämnat adressen",
+ "Move the fixed IPs whose address was still in use": "Flytta fasta IP vars adress fortfarande användes",
+ "Waiting for the devices to leave their old addresses … {0} s": "Väntar på att enheterna lämnar sina gamla adresser … {0} s"
 }

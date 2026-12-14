@@ -2685,7 +2685,9 @@ function buildCleanFor(n, endX, prev, auto = endX == null, tight = false) {
   // gapless: an address still used by a device that moves in this run counts as free – as in a second run. If that
   // device has not renewed yet, UniFi hands the newcomer a pool address for the moment (no duplicate IP); it takes its
   // new address at its next renewal
-  const moving = new Set(CL.compact ? movable.map(c => c.mac) : []);
+  // only devices that can leave their address now: offline ones and WiFi clients (reconnected); a wired device keeps it
+  // until its DHCP renewal, and UniFi refuses a reservation on an address that is in use (FixedIpAlreadyUsedByClient)
+  const moving = new Set(CL.compact ? movable.filter(c => !c.online || canReconnect(c)).map(c => c.mac) : []);
   // gapless also uses the last address of an offline client without fixed IP whose lease has expired: back online it must ask
   // DHCP again and gets another address (a reserved one is never handed to another MAC). Within the lease it might keep using it
   const leaseGone = new Set(CL.compact ? state.clients.filter(c => !c.online && !c.use_fixedip && !c.is_device && c.last_seen && c.last_seen < Date.now() / 1000 - (n.lease_time || 86400)).map(c => c.mac) : []);
@@ -2975,9 +2977,9 @@ async function applyClean() {
   // the popup: what is done, what runs now, what comes next
   const P = CL.P = progStart(I18N.tr("CleanUp"), todo.length);
   $("#progStop").hidden = true; // the steps depend on each other – no stop in the middle (Undo is offered at the end)
-  const ST = { ver: 0, pool: 1, gw: 2, cfl: 3, move: 4, rc: 5, check: 6 };
+  const ST = { ver: 0, pool: 1, gw: 2, cfl: 3, move: 4, rc: 5, move2: 6, check: 7 };
   P.plan(["Save a version of the current settings", pools.length ? `Change ${pools.length} DHCP ${pools.length === 1 ? "pool" : "pools"}` : "Change DHCP pools", "Wait for the gateway to apply the new pool",
-    "Reconnect conflicting WiFi clients", `Move ${todo.length} fixed ${todo.length === 1 ? "IP" : "IPs"}`, "Reconnect moved WiFi clients", "Check the new addresses"]);
+    "Reconnect conflicting WiFi clients", `Move ${todo.length} fixed ${todo.length === 1 ? "IP" : "IPs"}`, "Reconnect moved WiFi clients", "Move the fixed IPs whose address was still in use", "Check the new addresses"]);
   P.begin(ST.ver);
   if (!await autoVersion(CL.multi ? `Before cleanup of ${inc.length} networks` : `Before cleanup of ${inc[0].n.name}`)) { P.end(ST.ver, "", "bad"); P.abort(I18N.tr("The version could not be saved – nothing was changed.")); CL.running = false; CL.confirm = false; CL.frozen = false; CL.result = null; renderClean(); return; }
   P.end(ST.ver);
@@ -2995,24 +2997,47 @@ async function applyClean() {
   if (J.pools.length) { P.begin(ST.gw); step("Waiting for the gateway to apply the new pool …", "muted"); const ok = await waitGateway(); R.steps.pop(); step(ok ? "Gateway has applied the new pool" : "Gateway did not report ready within 90 s – continuing", ok ? "ok" : "warn"); P.end(ST.gw, ok ? "" : I18N.tr("no answer within 90 s – continuing"), ok ? "done" : "warn"); } else P.skip(ST.gw);
   // 2 · conflicting dynamic clients get a pool address and free theirs
   if (conflicts.length) { P.begin(ST.cfl); const r = await reconnectAll(conflicts, P); step(`${r.ok} conflicting ${r.ok === 1 ? "client" : "clients"} reconnected`); P.phase("Waiting for them to get a pool address …"); await sleep(8000); P.end(ST.cfl, `${r.ok} / ${conflicts.length}`); } else P.skip(ST.cfl);
-  // 3 · moves
+  // 3 · moves – UniFi refuses a fixed IP that another client uses right now (FixedIpAlreadyUsedByClient). Those moves
+  // wait for a second pass, after the WiFi clients have been reconnected and have left their old addresses
   $("#clProg").hidden = !todo.length; let i = 0;
   const held = new Map(state.clients.filter(c => c.use_fixedip && c.fixed_ip).map(c => [c.fixed_ip, c.mac]));
   const items = todo.map(r => ({ r, c: r.c, ip: r.nip, from: r.c.fixed_ip, netId: r.b.n.id, b: r.b, back: { ip: r.c.fixed_ip, netId: r.c._resNet || r.b.n.id } }));
-  if (todo.length) P.begin(ST.move); else P.skip(ST.move);
-  await runMoves(items, held, (it, ok, msg) => {
+  let used = new Map(state.clients.filter(c => c.online && c.ip).map(c => [c.ip, c.mac]));
+  const free = it => !used.has(it.ip) || used.get(it.ip) === it.c.mac;
+  const now = items.filter(free), later = items.filter(it => !free(it));
+  const who = ip => { const c = state.clients.find(q => q.mac === used.get(ip)); return c ? devName(c) : ip; };
+  const onMove = (it, ok, msg) => {
+    if (!ok && /FixedIpAlreadyUsedByClient/i.test(msg || "")) msg = I18N.tr(`${it.ip} is still used by ${who(it.ip)} – CleanUp can move it once that device has left the address`);
     it.r.status = ok ? "ok" : "fail"; it.r.result = msg || "";
     if (ok) J.moves.push(it); else P.fail(it.c.name || it.c.mac, msg || "");
     $("#clProg i").style.width = (++i / todo.length * 100) + "%";
-    P.item(Math.min(i + 1, todo.length), todo.length, i < todo.length ? (items[i].c.name || items[i].c.mac) + " → " + items[i].ip : ""); P.tick(i, todo.length);
-  });
-  if (todo.length) P.end(ST.move, `${J.moves.length} / ${todo.length}`, J.moves.length === todo.length ? "done" : "warn");
+    P.item(Math.min(i + 1, todo.length), todo.length, i < todo.length ? (items[i]?.c.name || items[i]?.c.mac || "") + " → " + (items[i]?.ip || "") : ""); P.tick(i, todo.length);
+  };
+  if (now.length) { P.begin(ST.move); await runMoves(now, held, onMove); P.end(ST.move, `${J.moves.length} / ${now.length}`, J.moves.length === now.length ? "done" : "warn"); } else P.skip(ST.move);
+  // 4 · moved Wi-Fi clients (and those still on an old address) pick up their fixed IP right away
+  const reconnectMoved = async (moved, withLeft) => {
+    const wifi = moved.filter(r => needsNewIp(r.c, r.nip) && canReconnect(r.c)).map(r => r.c);
+    const left = withLeft && CL.m.rc ? clLeftover(new Set(J.moves.map(it => it.c.mac).concat(later.map(it => it.c.mac)))) : [];
+    const all = [...(CL.m.rc ? wifi : []), ...left];
+    return all.length ? { n: all.length, r: await reconnectWaves(all, P) } : null;
+  };
+  const first = J.moves.map(it => it.r);
+  P.begin(ST.rc); const rc1 = await reconnectMoved(first, true);
+  if (rc1) { step(`${rc1.r.ok} moved Wi-Fi ${rc1.r.ok === 1 ? "client" : "clients"} reconnected`); P.end(ST.rc, `${rc1.r.ok} / ${rc1.n}`); } else P.skip(ST.rc);
+  // 5 · second pass: the addresses the reconnected clients have left
+  if (later.length) {
+    P.begin(ST.move2);
+    for (let t = 15; t > 0; t--) { P.phase(`Waiting for the devices to leave their old addresses … ${t} s`); await sleep(1000); }
+    try { const d = await api("api/snapshot"); used = new Map(d.clients.filter(c => c.online && c.ip).map(c => [c.ip, c.mac])); for (const c of d.clients) if (c.use_fixedip && c.fixed_ip) held.set(c.fixed_ip, c.mac); } catch {}
+    const go = later.filter(free), stay = later.filter(it => !free(it)), n0 = J.moves.length;
+    for (const it of stay) onMove(it, false, I18N.tr(`${it.ip} is still used by ${who(it.ip)} – CleanUp can move it once that device has left the address`));
+    if (go.length) await runMoves(go, held, onMove);
+    const second = J.moves.slice(n0).map(it => it.r), rc2 = second.length ? await reconnectMoved(second, false) : null;
+    P.end(ST.move2, `${second.length} / ${later.length}${rc2 ? ` · ${I18N.tr(`${rc2.r.ok} reconnected`)}` : ""}`, second.length === later.length ? "done" : "warn");
+  } else P.skip(ST.move2);
   if (todo.length) step(`${J.moves.length}/${todo.length} fixed ${todo.length === 1 ? "IP" : "IPs"} moved`, J.moves.length === todo.length ? "ok" : "warn");
   for (const r of todo.filter(r => r.status === "fail")) R.problems.push(`${r.c.name || r.c.mac}: ${r.result}`);
-  // 4 · moved Wi-Fi clients pick up their new fixed IP right away
   const moved = J.moves.map(it => it.r), wifi = moved.filter(r => needsNewIp(r.c, r.nip) && canReconnect(r.c));
-  const left = CL.m.rc ? clLeftover(new Set(moved.map(r => r.c.mac))) : [], rcAll = [...(CL.m.rc ? wifi.map(r => r.c) : []), ...left];
-  if (rcAll.length) { P.begin(ST.rc); const r = await reconnectWaves(rcAll, P); step(`${r.ok} moved Wi-Fi ${r.ok === 1 ? "client" : "clients"} reconnected`); P.end(ST.rc, `${r.ok} / ${rcAll.length}`); } else P.skip(ST.rc);
   // 5 · check what the clients really use now
   if (moved.length) { P.begin(ST.check); step("Checking the new addresses …", "muted"); await verifyMoves(moved, wifi.length ? 3 : 1, P); R.steps.pop(); const nw = moved.filter(r => r.verify === "new").length; P.end(ST.check, I18N.tr(`${nw} of ${moved.length} already use their new IP`)); } else P.skip(ST.check);
   return finishClean();
