@@ -116,9 +116,9 @@ UniFi Network › Client Devices. Every column can be sorted (click the header) 
 | `unifi_host` | IP of the gateway, e.g. `192.168.1.1` |
 | `username` / `password` | Local UniFi account with permission to edit clients |
 | `site` | Internal site name, usually `default`. The display name (e.g. “Dream Machine Pro”) also works; with a single site it is detected automatically. |
-| `verify_ssl` | Keep `false` while the gateway uses a self-signed certificate |
+| `verify_ssl` | Keep `false` while the gateway uses a self-signed certificate. The certificate is then **pinned automatically** on the first connection and checked on every connection after that. |
 | `api_key` | UniFi API key (UniFi Network › Settings › Control Plane › Integrations) – only needed to change the order of firewall rules |
-| `certificate_fingerprint` | SHA-256 fingerprint of the controller certificate (pinning). The app log shows the current value at start; with a pin the connection is only accepted if it matches. |
+| `certificate_fingerprint` | Optional: pin a specific SHA-256 fingerprint yourself instead of the automatic pin (the app log shows the value at start). With it the connection is only accepted if it matches. |
 | `daily_version` | Save one version of the table per day (default on) |
 | `auto_version_retention_days` | Days to keep automatic versions (daily / before bulk actions), default 30 |
 | `notify_new_devices` | Notify Home Assistant about devices with a MAC never seen before (default on) |
@@ -141,6 +141,7 @@ When the table cannot be loaded, the red banner shows the reason and a hint:
 | Login failed (HTTP 401/403) | Use a **local** UniFi account (UniFi OS › Admins & Users › *Restrict to local access only*); cloud/SSO accounts and accounts with 2FA do not work. |
 | Site not found | Set `site` to the internal name listed in the hint (usually `default`). |
 | Certificate could not be verified / fingerprint mismatch | Turn `verify_ssl` off or pin the certificate with `certificate_fingerprint` (the current value is printed in the app log at start). |
+| *The certificate of the UniFi console has changed* | The automatically pinned certificate changed – normal after a firmware update, a reset or a new console. The message shows the old and the new fingerprint; if you expected the change, click *Trust the new certificate*. If not, someone may be intercepting the connection – do not trust it. |
 | Firewall not available | The firewall page needs UniFi Network 9.0 or later with the zone-based firewall, and the UniFi account needs permission to view the firewall settings. Everything else works without it. |
 | Does not look like a UniFi OS console | The app needs UniFi OS (UDM, UDR, UCG, UX, Cloud Key Gen2+, UniFi OS Server); the classic standalone controller is not supported. |
 

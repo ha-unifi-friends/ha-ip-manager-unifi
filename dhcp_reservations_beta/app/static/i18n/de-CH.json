@@ -1533,5 +1533,13 @@
  "The fixed IP is removed. Name and note are kept; the device gets an address from the DHCP pool again.": "D fixi IP wird entfernt. Name und Notiz bliibed; s Grät überchunnt wieder e Adrässe us em DHCP-Pool.",
  "No": "Nei",
  "Network no longer exists": "Netzwerk gits nüme",
- "Unused reservation": "Reservierig unbruucht"
+ "Unused reservation": "Reservierig unbruucht",
+ "Previous certificate": "Bisherigs Zertifikat",
+ "New certificate": "Neus Zertifikat",
+ "Trust the new certificate": "Em neue Zertifikat vertraue",
+ "New certificate trusted": "Neus Zertifikat vertraut",
+ "Only do this if you know why the certificate changed (firmware update, reset, new console). The app then connects with the new certificate.": "Nume mache, wenn du weisch, werum sich s Zertifikat gänderet het (Firmware-Update, Zruggsetze, neui Konsole). D App verbindet sich dänn mit em neue Zertifikat.",
+ "The certificate of the UniFi console has changed – the connection was stopped.": "S Zertifikat vo de UniFi-Konsole het sich gänderet – d Verbindig isch gstoppt worde.",
+ "This is expected after a firmware update, a reset or a new console. If you did not expect it, someone in your network may be intercepting the connection – do not trust the new certificate.": "Das isch nach emene Firmware-Update, emene Zruggsetze oder bi ere neue Konsole normal. Häsch das nöd erwartet, fangt vilicht öpper i dim Netzwerk d Verbindig ab – vertrau em neue Zertifikat dänn nöd.",
+ "This is not the certificate the controller presented.": "Das isch nöd s Zertifikat, wo de Controller zeigt het."
 }

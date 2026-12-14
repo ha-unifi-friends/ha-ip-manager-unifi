@@ -93,10 +93,11 @@ def load_options():
 
 
 class UnifiError(Exception):
-    def __init__(self, msg, status=502, hint=""):
+    def __init__(self, msg, status=502, hint="", extra=None):
         super().__init__(msg)
         self.status = status
         self.hint = hint
+        self.extra = extra or {}
 
 
 CONFIG_PATH_HINT = "Settings › Apps › IP Manager for UniFi › Configuration"
@@ -107,31 +108,53 @@ def _norm_fp(v):
     return h if len(h) == 64 else ""
 
 
+CERT_PIN_PATH = os.environ.get("CERT_PIN_PATH", "/data/cert_pin.json")
+CERT_LOCK = threading.Lock()
+
+
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):
-    """HTTPS connection that accepts the controller only if its certificate has the configured SHA-256 fingerprint."""
-    pin = ""
+    """HTTPS connection that accepts the controller only if its certificate has the pinned SHA-256 fingerprint.
+    Without a pin yet (first use) the certificate is pinned now."""
+    owner = None
 
     def connect(self):
         super().connect()
         der = self.sock.getpeercert(binary_form=True) or b""
         got = hashlib.sha256(der).hexdigest()
-        if got != self.pin:
+        if not self.owner.check_pin(got):
             self.close()
             raise ssl.SSLError(f"Controller certificate fingerprint mismatch (got {_fmt_fp(got)}).")
 
 
 class _PinnedHTTPSHandler(urllib.request.HTTPSHandler):
-    def __init__(self, context, pin):
+    def __init__(self, context, owner):
         super().__init__(context=context)
-        self.pin = pin
+        self.owner = owner
 
     def https_open(self, req):
-        pin = self.pin
+        owner = self.owner
 
         class Conn(_PinnedHTTPSConnection):
             pass
-        Conn.pin = pin
+        Conn.owner = owner
         return self.do_open(Conn, req, context=self._context)
+
+
+def load_cert_pin():
+    try:
+        with open(CERT_PIN_PATH, encoding="utf-8") as f:
+            return _norm_fp(json.load(f).get("sha256"))
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def save_cert_pin(fp):
+    tmp = CERT_PIN_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"sha256": fp, "since": int(time.time())}, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, CERT_PIN_PATH)
 
 
 def _fmt_fp(h):
@@ -165,11 +188,16 @@ class Unifi:
         self.site_cfg = (opts.get("site") or "default").strip()
         self.site = self.site_cfg or "default"
         ctx = ssl.create_default_context()
-        self.pin = _norm_fp(opts.get("certificate_fingerprint"))
-        if self.pin or not opts.get("verify_ssl", False):
+        # certificate: a configured fingerprint wins; with verify_ssl the CA chain is checked; otherwise (the self-signed
+        # UniFi certificate) the fingerprint is pinned on first use and checked on every connection after that
+        self.pin_cfg = _norm_fp(opts.get("certificate_fingerprint"))
+        self.verify = bool(opts.get("verify_ssl", False)) and not self.pin_cfg
+        self.pin = self.pin_cfg or ("" if self.verify else load_cert_pin())
+        self.cert_new = ""  # a changed certificate the user may trust (only for the automatic pin)
+        if not self.verify:
             ctx.check_hostname = False
             ctx.verify_mode = ssl.CERT_NONE
-        https = _PinnedHTTPSHandler(ctx, self.pin) if self.pin else urllib.request.HTTPSHandler(context=ctx)
+        https = urllib.request.HTTPSHandler(context=ctx) if self.verify else _PinnedHTTPSHandler(ctx, self)
         self.jar = CookieJar()
         self.opener = urllib.request.build_opener(https, urllib.request.HTTPCookieProcessor(self.jar))
         self.csrf = ""
@@ -178,6 +206,38 @@ class Unifi:
         self.gen = 0  # counts the logins, so parallel requests that saw the same stale session log in only once
         self.api_key = str(opts.get("api_key") or "").strip()
         self.int_site = None
+
+    def check_pin(self, got):
+        """True if the controller certificate may be used. Pins it on first use (no configured fingerprint)."""
+        with CERT_LOCK:
+            if not self.pin:
+                self.pin = got
+                try:
+                    save_cert_pin(got)
+                except OSError as e:
+                    log("Could not store the certificate fingerprint:", e)
+                log("Controller certificate pinned on first use:", _fmt_fp(got))
+                return True
+            if got == self.pin:
+                return True
+            self.cert_new = got
+            return False
+
+    def trust_new_cert(self, fp):
+        """The user confirms a changed certificate (automatic pin only)."""
+        fp = _norm_fp(fp)
+        with CERT_LOCK:
+            if self.pin_cfg:
+                raise UnifiError("The certificate is pinned in the configuration – change certificate_fingerprint there.", 400,
+                                 CONFIG_PATH_HINT)
+            if not fp or fp != self.cert_new:
+                raise UnifiError("This is not the certificate the controller presented.", 400)
+            save_cert_pin(fp)
+            log("New controller certificate trusted:", _fmt_fp(fp), "– was", _fmt_fp(self.pin))
+            self.pin, self.cert_new = fp, ""
+        with self.lock:
+            self.logged_in = False
+        return {"ok": True}
 
     def _raw(self, method, path, body=None, timeout=20, headers=None):
         data = json.dumps(body).encode() if body is not None else None
@@ -197,9 +257,14 @@ class Unifi:
         except (urllib.error.URLError, OSError) as e:
             reason = str(getattr(e, "reason", e))
             if "fingerprint mismatch" in reason:
-                raise UnifiError(f"The controller certificate does not match the pinned fingerprint ({reason}).", 502,
-                                 "The certificate may have changed (e.g. after a firmware update). Check the app log for the "
-                                 "current fingerprint and update certificate_fingerprint – or clear it. " + CONFIG_PATH_HINT)
+                if self.pin_cfg:
+                    raise UnifiError(f"The controller certificate does not match the pinned fingerprint ({reason}).", 502,
+                                     "The certificate may have changed (e.g. after a firmware update). Check the app log for the "
+                                     "current fingerprint and update certificate_fingerprint – or clear it. " + CONFIG_PATH_HINT)
+                raise UnifiError("The certificate of the UniFi console has changed – the connection was stopped.", 502,
+                                 "This is expected after a firmware update, a reset or a new console. If you did not expect it, "
+                                 "someone in your network may be intercepting the connection – do not trust the new certificate.",
+                                 {"cert": {"old": _fmt_fp(self.pin), "new": _fmt_fp(self.cert_new)}})
             if "CERTIFICATE_VERIFY_FAILED" in reason or "certificate verify failed" in reason:
                 raise UnifiError(f"The controller certificate could not be verified ({self.base}).", 502,
                                  "UniFi consoles use a self-signed certificate. Turn verify_ssl off, or pin the certificate with "
@@ -245,9 +310,9 @@ class Unifi:
                              "Check username and password. Use a local UniFi account (UniFi OS › Admins & Users, "
                              "“Restrict to local access only”) – Ubiquiti cloud/SSO accounts and accounts with 2FA do not work. "
                              + CONFIG_PATH_HINT)
-        self.logged_in = True
         log("Login OK")
         self.resolve_site()
+        self.logged_in = True  # only now: a failed site lookup must not leave a half-ready session
 
     def resolve_site(self):
         """The option `site` must be the internal site name (usually "default"). Accept the description shown in
@@ -275,9 +340,8 @@ class Unifi:
         """Official Network Integration API (/proxy/network/integration/v1/sites/<uuid>…): with the API key from the
         configuration, otherwise with the login session. Returns (status, payload)."""
         hdr = {"X-API-KEY": self.api_key} if self.api_key else None
-        with self.lock:
-            if not self.logged_in:
-                self.login()
+        gen = self._session()
+        with self.lock:  # only the site lookup – the request itself must not block every other controller request
             if not self.int_site:
                 st, res = self._raw("GET", "/proxy/network/integration/v1/sites?limit=200", headers=hdr)
                 if st in (401, 403):
@@ -288,7 +352,11 @@ class Unifi:
                 self.int_site = next((x.get("id") for x in data or [] if isinstance(x, dict) and x.get("internalReference") == self.site), None)
                 if not self.int_site:
                     raise UnifiError("Site not found in the UniFi Integration API.", 502)
-            st, res = self._raw(method, f"/proxy/network/integration/v1/sites/{self.int_site}{path}", body, headers=hdr)
+        full = f"/proxy/network/integration/v1/sites/{self.int_site}{path}"
+        st, res = self._raw(method, full, body, headers=hdr)
+        if st == 401 and not self.api_key:  # the login session expired: log in again once
+            self._session(stale=gen)
+            st, res = self._raw(method, full, body, headers=hdr)
         if st in (401, 403):
             raise UnifiError("The UniFi Integration API refused access (HTTP %d)." % st, 400,
                              "Create an API key in UniFi Network › Settings › Control Plane › Integrations and enter it as api_key. " + CONFIG_PATH_HINT)
@@ -663,7 +731,7 @@ def merge(u, s, a=None):
     port = s.get("sw_port") or a.get("sw_port")
     uplink = (s.get("last_uplink_name") or a.get("last_uplink_name") or a.get("uplink_name")
               or u.get("last_uplink_name") or "")
-    if not s and not a and not uplink and conn != "teleport":
+    if not s and not a and not uplink and conn != "teleport" and not u.get("fixed_ap_enabled"):
         # offline and UniFi no longer knows where it was connected: the stored is_wired is not reliable
         # (UniFi shows "-" too) – do not guess
         conn = "unknown"
@@ -1528,6 +1596,11 @@ def _fw_ip_ok(v):
         return False
 
 
+FW_PROTOCOLS = ("all", "tcp", "udp", "tcp_udp")
+_PORT_RE = re.compile(r"^\d{1,5}(-\d{1,5})?(,\d{1,5}(-\d{1,5})?)*$")
+_DOMAIN_RE = re.compile(r"^(\*\.)?[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?)+$")
+
+
 def _fw_new_endpoint(e, side, zones):
     e = e or {}
     zid = str(e.get("zone_id") or "")
@@ -2289,9 +2362,12 @@ def daily_worker():
     while True:
         try:
             ensure_daily()
-            purge_versions()
         except Exception as e:  # noqa: BLE001
             log("Daily version failed:", e)
+        try:
+            purge_versions()
+        except Exception as e:  # noqa: BLE001
+            log("Removing old versions failed:", e)
         time.sleep(600)
 
 
@@ -2426,6 +2502,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, load_rules())
             if method == "POST" and path.endswith("/api/rules"):
                 return self._send(200, save_rules(self._json_body()))
+            if method == "POST" and path.endswith("/api/cert_trust"):
+                return self._send(200, API.trust_new_cert(self._json_body().get("fp")))
             if method == "POST" and path.endswith("/api/wol"):
                 return self._send(200, wake_on_lan(self._json_body()))
             if method == "POST" and path.endswith("/api/port_vlan"):
@@ -2439,7 +2517,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"error": "Not found"})
         except UnifiError as e:
             log("Error:", e)
-            self._send(e.status, {"error": str(e), **({"hint": e.hint} if e.hint else {})})
+            self._send(e.status, {"error": str(e), **({"hint": e.hint} if e.hint else {}), **e.extra})
         except Exception as e:  # noqa: BLE001
             log("Unexpected error:", repr(e))
             self._send(500, {"error": "Internal error – details are in the app log."})
@@ -2476,12 +2554,16 @@ def main():
     opts = load_options()
     API = Unifi(opts)
     log(f"Starting on port {PORT}, controller {API.base}, site {API.site}")
-    if API.pin:
-        log("Certificate pinning on:", _fmt_fp(API.pin))
-    elif not opts.get("verify_ssl", False):
+    if API.pin_cfg:
+        log("Certificate pinning on (configured):", _fmt_fp(API.pin_cfg))
+    elif API.verify:
+        log("Controller certificate is verified against the system CAs (verify_ssl)")
+    elif API.pin:
+        log("Certificate pinning on (pinned on first use):", _fmt_fp(API.pin))
+    else:
         fp = controller_fingerprint(API.base)
         if fp:
-            log("Controller certificate is not verified. To pin it, set certificate_fingerprint to:", _fmt_fp(fp))
+            API.check_pin(fp)
     threading.Thread(target=daily_worker, daemon=True).start()
     threading.Thread(target=watch_worker, daemon=True).start()
     threading.Thread(target=suspicious_worker, daemon=True).start()
