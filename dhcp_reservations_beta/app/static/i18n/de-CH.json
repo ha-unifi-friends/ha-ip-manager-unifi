@@ -1575,5 +1575,7 @@
  "address not in its override network": "Adrässe nöd im erzwungnige Netzwerk",
  "address reserved for another client": "Adrässe für en andere Client reserviert",
  "1 of them is hidden by the filters": "1 dervo isch dur d Filter usblendet",
- "{0} of them are hidden by the filters": "{0} dervo sind dur d Filter usblendet"
+ "{0} of them are hidden by the filters": "{0} dervo sind dur d Filter usblendet",
+ "Gapless": "Lückelos",
+ "Also use the addresses that the moving devices give up – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal.": "Au d Adrässe bruuche, wo d umziehende Grät freigänd – grad s Resultat vomene zweite Durchlauf. En Grät, wo sini neu Adrässe no bsetzt isch, überchunnt vorübergehend e Pool-Adrässe und sini neui bi de nächste Erneuerig."
 }

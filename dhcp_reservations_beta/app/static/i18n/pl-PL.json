@@ -1575,5 +1575,7 @@
  "address not in its override network": "adres poza wymuszoną siecią",
  "address reserved for another client": "adres zarezerwowany dla innego klienta",
  "1 of them is hidden by the filters": "1 z nich jest ukryty przez filtry",
- "{0} of them are hidden by the filters": "{0} z nich jest ukrytych przez filtry"
+ "{0} of them are hidden by the filters": "{0} z nich jest ukrytych przez filtry",
+ "Gapless": "Bez luk",
+ "Also use the addresses that the moving devices give up – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal.": "Używaj też adresów zwalnianych przez przenoszone urządzenia – od razu wynik drugiego przebiegu. Urządzenie, którego nowy adres jest jeszcze zajęty, dostaje tymczasowo adres z puli, a nowy przy następnym odnowieniu."
 }
