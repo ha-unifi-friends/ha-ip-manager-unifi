@@ -1545,5 +1545,9 @@
  "Invalid request – a value has the wrong type or format.": "Nieprawidłowe żądanie – wartość ma zły typ lub format.",
  "The address of Home Assistant is not known, so the app cannot check whether this rule would lock it out of the UniFi console.": "Adres Home Assistant jest nieznany, więc aplikacja nie może sprawdzić, czy ta reguła odcięłaby go od konsoli UniFi.",
  "Narrow the destination, or create the rule in UniFi.": "Zawęź cel albo utwórz regułę w UniFi.",
- "Unused / outdated reservation": "Nieużywana / nieaktualna rezerwacja"
+ "Unused / outdated reservation": "Nieużywana / nieaktualna rezerwacja",
+ "Matched by": "Dopasowano przez",
+ "IP address (configuration URL in HA)": "Adres IP (URL konfiguracji w HA)",
+ "Hostname (contains the MAC)": "Nazwa hosta (zawiera MAC)",
+ "Ethernet MAC (MAC − 1 … 3)": "MAC Ethernet (MAC − 1 … 3)"
 }

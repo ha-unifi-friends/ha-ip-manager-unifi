@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.58.0
+
+- **Shelly Pro on Ethernet found in Home Assistant:** Home Assistant stores the base MAC of a Shelly, UniFi sees its Ethernet MAC (base + 3), so wired Shelly Pro devices had no HA device and no Shelly logo. When the MAC does not match, the app now also matches by the **IP** in the device's configuration URL in HA (only when exactly one HA device and one client have it), by the **hostname** `shelly…-<MAC>`, and – for wired Espressif devices – by **MAC − 1 … 3**. Matches by MAC are unchanged; a device found for two clients is used for neither. The detail panel shows how the device was matched (*Matched by*). The versions use the same rules.
+- Unit tests for the matching (server and UI, same cases) run with every change.
+
 ## 1.57.0
 
 Translations, accessibility and clean-up from the full review (package 3).

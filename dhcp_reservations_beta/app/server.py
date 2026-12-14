@@ -966,7 +966,7 @@ HA_TEMPLATE = """{%- set ns = namespace(out=[]) -%}{%- set ns_skip = '(button|ev
 {%- set ns.out = ns.out + [{'id': did, 'macs': macs, 'name_by_user': device_attr(did, 'name_by_user'), 'name': device_attr(did, 'name'),
   'domains': device_attr(did, 'config_entries') | map('config_entry_attr', 'domain') | reject('none') | list, 'area': area_name(did),
   'entry_states': device_attr(did, 'config_entries') | map('config_entry_attr', 'state') | reject('none') | map('string') | list,
-  'disabled': device_attr(did, 'disabled_by') is not none,
+  'disabled': device_attr(did, 'disabled_by') is not none, 'url': device_attr(did, 'configuration_url'),
   'entities': device_entities(did) | reject('match', ns_skip) | list | length,
   'unavailable_ids': device_entities(did) | reject('match', ns_skip) | select('is_state', 'unavailable') | list}] -%}
 {%- endif -%}
@@ -1003,7 +1003,7 @@ def ha_devices():
         if macs:
             out.append({"id": d.get("id"), "macs": macs, "name_by_user": d.get("name_by_user") or "",
                         "name": d.get("name") or "", "domains": d.get("domains") or [], "area": d.get("area") or "",
-                        "status": ha_status(d),
+                        "status": ha_status(d), "url": str(d.get("url") or "")[:200],
                         "unavailable": [str(x) for x in (d.get("unavailable_ids") or [])][:50]})
     log("HA devices with MAC:", len(out))
     return {"devices": out, "host": ha_host()}
@@ -1074,17 +1074,109 @@ def ha_status(d):
 HA_RANK = {"error": 0, "unavailable": 1, "partial": 2, "disabled": 3, "unknown": 4, "ok": 5}
 
 
-def ha_by_mac():
-    """MAC -> Home Assistant devices, or None when Home Assistant cannot be read."""
+def ha_by_mac(clients):
+    """Client MAC -> Home Assistant devices (see ha_match), or None when Home Assistant cannot be read."""
     try:
         devs = ha_devices()["devices"]
     except Exception as e:  # noqa: BLE001
         log("Version without Home Assistant status:", e)
         return None
-    out = {}
+    return {mac: m["devs"] for mac, m in ha_match(clients, devs).items()}
+
+
+_SHELLY_HOST = re.compile(r"^shelly[a-z0-9]*-([0-9a-f]{12})$", re.I)
+
+
+def _ipv4(v):
+    try:
+        return str(ipaddress.IPv4Address(str(v or "").strip()))
+    except ValueError:
+        return ""
+
+
+def _url_host(url):
+    try:
+        return urllib.parse.urlparse(str(url or "")).hostname or ""
+    except ValueError:
+        return ""
+
+
+def ha_match(clients, devs):
+    """Which Home Assistant devices belong to which UniFi client. Same rules as haMatchAll() in the UI.
+    0 mac: a MAC of the HA device is the client's MAC (as before).
+    For clients without that, the first of these that finds something (never a device that already matched by MAC,
+    and a device found for two clients counts for neither):
+    a ip: the host of the device's configuration_url is the client's IP or fixed IP – only IPv4, only when exactly one
+      HA device has that IP and exactly one client uses it;
+    b hostname: shelly…-<12 hex digits> names the base MAC of the device;
+    c mac_offset: wired Espressif clients use the Ethernet MAC = base MAC + 1…3 (last byte), only when exactly one device fits.
+    Returns {client MAC: {"devs": [...], "via": "mac" | "ip" | "hostname" | "mac_offset"}}."""
+    def rel(c, d):  # clients ignore the UniFi integration's trackers, UniFi devices use it (as in the UI)
+        return bool(d.get("domains") if c.get("is_device") else [x for x in d.get("domains") or [] if x != "unifi"])
+
+    by_mac, by_ip = {}, {}
     for d in devs:
-        for m in d["macs"]:
-            out.setdefault(m, []).append(d)
+        for m in d.get("macs") or []:
+            m = normalize_mac(m)
+            if m:
+                by_mac.setdefault(m, []).append(d)
+        h = _ipv4(_url_host(d.get("url")))
+        if h:
+            by_ip.setdefault(h, []).append(d)
+
+    def ips(c):
+        out = [_ipv4(c.get("ip")), _ipv4(c.get("fixed_ip")) if c.get("use_fixedip") else ""]
+        return [x for i, x in enumerate(out) if x and x not in out[:i]]
+
+    out, used = {}, set()
+    for c in clients:
+        mac = normalize_mac(c.get("mac"))
+        ds = [d for d in by_mac.get(mac, []) if rel(c, d)] if mac else []
+        if ds:
+            out[mac] = {"devs": ds, "via": "mac"}
+            used.update(id(d) for d in ds)
+    ip_use = {}
+    for c in clients:
+        for ip in ips(c):
+            ip_use[ip] = ip_use.get(ip, 0) + 1
+
+    def free(c, ds):
+        return [d for d in ds if rel(c, d) and id(d) not in used]
+
+    found = []
+    for c in clients:
+        mac = normalize_mac(c.get("mac"))
+        if not mac or mac in out:
+            continue
+        hit = None
+        for ip in ips(c):
+            if ip_use.get(ip) == 1 and len(by_ip.get(ip, [])) == 1:
+                ds = free(c, by_ip[ip])
+                if ds:
+                    hit = {"devs": ds, "via": "ip"}
+                    break
+        if not hit:
+            m = _SHELLY_HOST.match(str(c.get("hostname") or "").strip())
+            ds = free(c, by_mac.get(normalize_mac(m.group(1)), [])) if m else []
+            if ds:
+                hit = {"devs": ds, "via": "hostname"}
+        if not hit and "espressif" in str(c.get("oui") or "").lower() and c.get("conn") == "wired":
+            last, pre, cand = int(mac[-2:], 16), mac[:-2], {}
+            for k in (1, 2, 3):
+                if last - k >= 0:
+                    for d in free(c, by_mac.get(pre + f"{last - k:02x}", [])):
+                        cand[id(d)] = d
+            if len(cand) == 1:
+                hit = {"devs": list(cand.values()), "via": "mac_offset"}
+        if hit:
+            found.append((mac, hit))
+    count = {}
+    for _, hit in found:
+        for d in hit["devs"]:
+            count[id(d)] = count.get(id(d), 0) + 1
+    for mac, hit in found:
+        if all(count[id(d)] == 1 for d in hit["devs"]):
+            out[mac] = hit
     return out
 
 
@@ -1872,7 +1964,7 @@ def create_version(api, kind="manual", label="", user=""):
     now = int(time.time())
     vid = time.strftime("%Y%m%d-%H%M%S", time.localtime(now)) + "-" + os.urandom(2).hex()
     clients = {}
-    ha = ha_by_mac()
+    ha = ha_by_mac(snap["clients"])
     for c in snap["clients"]:
         if c.get("mac"):
             clients[c["mac"]] = {k: c.get(k) for k in VERSION_FIELDS}

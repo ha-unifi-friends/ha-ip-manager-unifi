@@ -956,6 +956,7 @@ body.plan-mode .topbar{border-bottom:2px solid var(--accent)}
 .mv-box .imp-table{max-height:none}
 .plan-icons{margin-left:auto;color:var(--muted)}
 .banner-hint{margin-top:6px;font-size:12.5px;color:var(--fg)}
+.ha-via{font-size:12px;margin-top:6px}
 .cert-chg{display:grid;gap:4px;justify-items:start}.cert-chg code{font-size:11.5px;word-break:break-all}
 .banner-hint.muted{color:var(--muted)}
 .seg.plan-icons{background:var(--chip);border:1px solid var(--line-strong);border-radius:999px;padding:2px}
@@ -1803,7 +1804,45 @@ const HA_RANK = { error: 0, unavailable: 1, partial: 2, disabled: 3, unknown: 4,
 // clients known only through the UniFi integration are just its device trackers – not shown;
 // for UniFi devices (APs, switches, gateway) the UniFi integration is exactly the right link
 const haDoms = (c, d) => c.is_device ? d.domains : d.domains.filter(x => x !== "unifi");
-const haOf = c => (c.mac && state.haByMac?.[c.mac] || []).filter(d => haDoms(c, d).length);
+// ha-match:start – which HA devices belong to which client; same rules as ha_match() in server.py
+// 0 mac: a MAC of the HA device is the client's MAC. Clients without that try, in this order (never a device that already
+// matched by MAC; a device found for two clients counts for neither):
+// a ip: host of the device's configuration URL = client IP or fixed IP (IPv4; exactly one HA device and one client with it)
+// b hostname: shelly…-<12 hex digits> names the base MAC   c mac_offset: wired Espressif = base MAC + 1…3 (Ethernet MAC)
+function haMatchAll(clients, devs) {
+  const v4 = x => /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.test(String(x || "").trim()) && String(x).trim().split(".").every(n => +n <= 255) ? String(x).trim() : "";
+  const host = u => { try { return new URL(String(u || "")).hostname; } catch { return ""; } };
+  const norm = m => { const h = String(m || "").toLowerCase().replace(/[^0-9a-f]/g, ""); return h.length === 12 ? h.match(/../g).join(":") : ""; };
+  const rel = (c, d) => (c.is_device ? d.domains || [] : (d.domains || []).filter(x => x !== "unifi")).length > 0;
+  const byMac = {}, byIp = {};
+  for (const d of devs) { for (const m of d.macs || []) { const k = norm(m); if (k) (byMac[k] ||= []).push(d); } const h = v4(host(d.url)); if (h) (byIp[h] ||= []).push(d); }
+  const ips = c => [...new Set([v4(c.ip), c.use_fixedip ? v4(c.fixed_ip) : ""].filter(Boolean))];
+  const out = {}, used = new Set();
+  for (const c of clients) { const mac = norm(c.mac); const ds = mac ? (byMac[mac] || []).filter(d => rel(c, d)) : []; if (ds.length) { out[mac] = { devs: ds, via: "mac" }; ds.forEach(d => used.add(d)); } }
+  const ipUse = {}; for (const c of clients) for (const ip of ips(c)) ipUse[ip] = (ipUse[ip] || 0) + 1;
+  const free = (c, ds) => (ds || []).filter(d => rel(c, d) && !used.has(d));
+  const found = [];
+  for (const c of clients) {
+    const mac = norm(c.mac); if (!mac || out[mac]) continue;
+    let hit = null;
+    for (const ip of ips(c)) if (ipUse[ip] === 1 && byIp[ip]?.length === 1) { const ds = free(c, byIp[ip]); if (ds.length) { hit = { devs: ds, via: "ip" }; break; } }
+    if (!hit) { const m = /^shelly[a-z0-9]*-([0-9a-f]{12})$/i.exec(String(c.hostname || "").trim()); const ds = m ? free(c, byMac[norm(m[1])]) : []; if (ds.length) hit = { devs: ds, via: "hostname" }; }
+    if (!hit && /espressif/i.test(c.oui || "") && c.conn === "wired") {
+      const last = parseInt(mac.slice(15), 16), pre = mac.slice(0, 15), cand = new Set();
+      for (const k of [1, 2, 3]) if (last - k >= 0) for (const d of free(c, byMac[pre + (last - k).toString(16).padStart(2, "0")])) cand.add(d);
+      if (cand.size === 1) hit = { devs: [...cand], via: "mac_offset" };
+    }
+    if (hit) found.push([mac, hit]);
+  }
+  const count = new Map(); for (const [, h] of found) for (const d of h.devs) count.set(d, (count.get(d) || 0) + 1);
+  for (const [mac, h] of found) if (h.devs.every(d => count.get(d) === 1)) out[mac] = h;
+  return out;
+}
+// ha-match:end
+const HAM = { key: "", map: {} };
+const haMatch = c => { const k = (state.rev || 0) + "|" + (state.haVer || 0); if (HAM.key !== k) { HAM.key = k; HAM.map = haMatchAll(state.clients, state.haDevs || []); } return c.mac ? HAM.map[c.mac] : null; };
+const haOf = c => (haMatch(c)?.devs || []).filter(d => haDoms(c, d).length);
+const HA_VIA = { mac: "MAC address", ip: "IP address (configuration URL in HA)", hostname: "Hostname (contains the MAC)", mac_offset: "Ethernet MAC (MAC − 1 … 3)" };
 const haWorst = ds => ds.reduce((a, d) => (HA_RANK[d.status] ?? 4) < (HA_RANK[a] ?? 9) ? d.status : a, null);
 const brandImg = (dom, size = 18) => /^[a-z0-9_]+$/.test(dom) ? `<img class="brand-ic-img" src="https://brands.home-assistant.io/_/${dom}/icon.png" width="${size}" height="${size}" alt="" title="${dom}" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=&quot;brand-fb&quot; title=&quot;${dom}&quot;>${dom[0].toUpperCase()}</span>'">` : "";
 // the machine Home Assistant runs on: every integration points to it, so CleanUp never renumbers it
@@ -1817,8 +1856,9 @@ const isHaHost = c => {
 };
 const haDot = st => `<span class="ha-dot" style="background:${HA_ST[st]?.[1] || "var(--muted)"}" title="${HA_ST[st]?.[0] || st}"></span>`;
 async function loadHa() {
-  try { const d = await api("api/ha_devices"); const m = {}; for (const x of d.devices || []) for (const mac of x.macs) (m[mac] ||= []).push(x); state.haByMac = m; state.haHost = d.host || { ips: [], macs: [] }; state.haOk = true; }
-  catch { state.haByMac = {}; state.haOk = false; try { state.haHost = await api("api/ha_host"); } catch {} }
+  try { const d = await api("api/ha_devices"); state.haDevs = d.devices || []; state.haHost = d.host || { ips: [], macs: [] }; state.haOk = true; }
+  catch { state.haDevs = []; state.haOk = false; try { state.haHost = await api("api/ha_host"); } catch {} }
+  state.haVer = (state.haVer || 0) + 1; // the matching is computed again
 }
 // columns that show the user's own data (names, notes, networks …) – never translated
 const USER_COLS = new Set(["name", "ip", "fixed_ip", "mac", "oui", "uplink", "fixed_ap_mac", "network_id", "zone", "vno", "essid", "_resNet", "note"]);
@@ -4665,7 +4705,7 @@ function renderInfo() {
     ${haOf(c).length ? `<div class="sec-title">Home Assistant</div><div class="card ha-card">${haOf(c).map(d => `<div class="ha-row">
         <span class="ha-logos">${haDoms(c, d).map(x => brandImg(x, 28)).join("")}</span>
         <div class="ha-info"><b>${esc(d.name_by_user || d.name)}</b><span class="muted">${esc(haDoms(c, d).join(", "))}${d.area ? " · " + esc(d.area) : ""}</span><span>${haDot(d.status)} ${esc(HA_ST[d.status]?.[0] || d.status)}</span>${d.status === "partial" && d.unavailable?.length ? `<details class="ha-unav"><summary>${d.unavailable.length} unavailable ${d.unavailable.length === 1 ? "entity" : "entities"}</summary>${d.unavailable.map(e => `<code>${esc(e)}</code>`).join("")}</details>` : ""}</div>
-        <a class="btn" href="/config/devices/device/${encodeURIComponent(d.id)}" target="_blank" rel="noopener" title="Open this device in Home Assistant (new tab)">Open in HA ↗</a></div>`).join("")}</div>` : ""}
+        <a class="btn" href="/config/devices/device/${encodeURIComponent(d.id)}" target="_blank" rel="noopener" title="Open this device in Home Assistant (new tab)">Open in HA ↗</a></div>`).join("")}<div class="ha-via muted"><span>Matched by</span>: <span>${HA_VIA[haMatch(c)?.via] || "MAC address"}</span></div></div>` : ""}
     ${c.mac && webIp(c) ? `<div class="sec-title">Network check &amp; link</div><div class="card ports"><div id="portBox" class="ports-in">${portsHtml(c)}</div><div id="simDev">${simDevHtml(c)}</div></div>` : ""}
     <div id="devSusp"></div>${fwMiniChainHtml(c) || fwNamedHtml(c)}${fwInfoHtml(c)}
     ${!c.mac ? `<p class="hint">Teleport clients get their address from the VPN and cannot have a DHCP reservation.</p>` : ""}
