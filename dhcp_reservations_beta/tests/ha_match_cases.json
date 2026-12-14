@@ -1,0 +1,1141 @@
+[
+ {
+  "name": "real data: wired Shelly Pro by IP, WiFi Shelly by MAC",
+  "clients": [
+   {
+    "mac": "2c:bc:bb:a6:df:b7",
+    "ip": "192.168.30.94",
+    "fixed_ip": "192.168.30.94",
+    "use_fixedip": true,
+    "hostname": "shellypro3em-2cbcbba6dfb4",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:b2:d0:db",
+    "ip": "192.168.30.95",
+    "fixed_ip": "192.168.30.95",
+    "use_fixedip": true,
+    "hostname": "shellypro3em-2cbcbbb2d0d8",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "ac:15:18:7a:96:bb",
+    "ip": "192.168.30.96",
+    "fixed_ip": "192.168.30.96",
+    "use_fixedip": true,
+    "hostname": "shellypro3em-ac15187a96b8",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "ac:15:18:7c:26:db",
+    "ip": "192.168.30.97",
+    "fixed_ip": "192.168.30.97",
+    "use_fixedip": true,
+    "hostname": "shellypro3em-ac15187c26d8",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:a5:eb:e7",
+    "ip": "192.168.30.25",
+    "fixed_ip": "192.168.30.25",
+    "use_fixedip": true,
+    "hostname": "shellypro3em-2cbcbba5ebe4",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:a5:cd:87",
+    "ip": "192.168.30.23",
+    "fixed_ip": "192.168.30.23",
+    "use_fixedip": true,
+    "hostname": "shellypro3em-2cbcbba5cd84",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "88:13:bf:f6:82:7b",
+    "ip": "192.168.30.21",
+    "fixed_ip": "192.168.30.21",
+    "use_fixedip": true,
+    "hostname": "shellypro3-8813bff68278",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:9e:6a:ab",
+    "ip": "192.168.30.19",
+    "fixed_ip": "192.168.30.19",
+    "use_fixedip": true,
+    "hostname": "shellypro2-2cbcbb9e6aa8",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:a0:7e:43",
+    "ip": "192.168.30.17",
+    "fixed_ip": "192.168.30.17",
+    "use_fixedip": true,
+    "hostname": "shellypro2-2cbcbba07e40",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "ac:eb:e6:f1:0c:6c",
+    "ip": "192.168.30.116",
+    "fixed_ip": "192.168.30.116",
+    "use_fixedip": true,
+    "hostname": "shellyplus1-acebe6f10c6c",
+    "oui": "Espressif Inc.",
+    "conn": "wifi"
+   }
+  ],
+  "devs": [
+   {
+    "id": "d0",
+    "name": "Zähler Allgemein",
+    "macs": [
+     "2c:bc:bb:a6:df:b4"
+    ],
+    "url": "http://192.168.30.94",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d1",
+    "name": "Zähler Kranhalle",
+    "macs": [
+     "2c:bc:bb:b2:d0:d8"
+    ],
+    "url": "http://192.168.30.95",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d2",
+    "name": "Zähler Schlosserei",
+    "macs": [
+     "ac:15:18:7a:96:b8"
+    ],
+    "url": "http://192.168.30.96",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d3",
+    "name": "Zähler Wohnung",
+    "macs": [
+     "ac:15:18:7c:26:d8"
+    ],
+    "url": "http://192.168.30.97",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d4",
+    "name": "shellypro3em-load",
+    "macs": [
+     "2c:bc:bb:a5:eb:e4"
+    ],
+    "url": "http://192.168.30.25",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d5",
+    "name": "shellypro3em-grid",
+    "macs": [
+     "2c:bc:bb:a5:cd:84"
+    ],
+    "url": "http://192.168.30.23",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d6",
+    "name": "shellypro3-Heizluefter-Schlosserei",
+    "macs": [
+     "88:13:bf:f6:82:78"
+    ],
+    "url": "http://192.168.30.21",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d7",
+    "name": "shellypro2-UV-Wohnung",
+    "macs": [
+     "2c:bc:bb:9e:6a:a8"
+    ],
+    "url": "http://192.168.30.19",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d8",
+    "name": "shellypro2-heizung-Schlosserei",
+    "macs": [
+     "2c:bc:bb:a0:7e:40"
+    ],
+    "url": "http://192.168.30.17",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "wifi",
+    "name": "SchalterBureau",
+    "macs": [
+     "ac:eb:e6:f1:0c:6c"
+    ],
+    "url": "http://192.168.30.116",
+    "domains": [
+     "shelly"
+    ]
+   }
+  ],
+  "expect": {
+   "2c:bc:bb:a6:df:b7": [
+    "ip",
+    [
+     "d0"
+    ]
+   ],
+   "2c:bc:bb:b2:d0:db": [
+    "ip",
+    [
+     "d1"
+    ]
+   ],
+   "ac:15:18:7a:96:bb": [
+    "ip",
+    [
+     "d2"
+    ]
+   ],
+   "ac:15:18:7c:26:db": [
+    "ip",
+    [
+     "d3"
+    ]
+   ],
+   "2c:bc:bb:a5:eb:e7": [
+    "ip",
+    [
+     "d4"
+    ]
+   ],
+   "2c:bc:bb:a5:cd:87": [
+    "ip",
+    [
+     "d5"
+    ]
+   ],
+   "88:13:bf:f6:82:7b": [
+    "ip",
+    [
+     "d6"
+    ]
+   ],
+   "2c:bc:bb:9e:6a:ab": [
+    "ip",
+    [
+     "d7"
+    ]
+   ],
+   "2c:bc:bb:a0:7e:43": [
+    "ip",
+    [
+     "d8"
+    ]
+   ],
+   "ac:eb:e6:f1:0c:6c": [
+    "mac",
+    [
+     "wifi"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "no URL in HA: matched by hostname",
+  "clients": [
+   {
+    "mac": "2c:bc:bb:a6:df:b7",
+    "ip": "192.168.30.94",
+    "fixed_ip": "192.168.30.94",
+    "use_fixedip": true,
+    "hostname": "shellypro3em-2cbcbba6dfb4",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:b2:d0:db",
+    "ip": "192.168.30.95",
+    "fixed_ip": "192.168.30.95",
+    "use_fixedip": true,
+    "hostname": "shellypro3em-2cbcbbb2d0d8",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "ac:15:18:7a:96:bb",
+    "ip": "192.168.30.96",
+    "fixed_ip": "192.168.30.96",
+    "use_fixedip": true,
+    "hostname": "shellypro3em-ac15187a96b8",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "ac:15:18:7c:26:db",
+    "ip": "192.168.30.97",
+    "fixed_ip": "192.168.30.97",
+    "use_fixedip": true,
+    "hostname": "shellypro3em-ac15187c26d8",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:a5:eb:e7",
+    "ip": "192.168.30.25",
+    "fixed_ip": "192.168.30.25",
+    "use_fixedip": true,
+    "hostname": "shellypro3em-2cbcbba5ebe4",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:a5:cd:87",
+    "ip": "192.168.30.23",
+    "fixed_ip": "192.168.30.23",
+    "use_fixedip": true,
+    "hostname": "shellypro3em-2cbcbba5cd84",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "88:13:bf:f6:82:7b",
+    "ip": "192.168.30.21",
+    "fixed_ip": "192.168.30.21",
+    "use_fixedip": true,
+    "hostname": "shellypro3-8813bff68278",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:9e:6a:ab",
+    "ip": "192.168.30.19",
+    "fixed_ip": "192.168.30.19",
+    "use_fixedip": true,
+    "hostname": "shellypro2-2cbcbb9e6aa8",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:a0:7e:43",
+    "ip": "192.168.30.17",
+    "fixed_ip": "192.168.30.17",
+    "use_fixedip": true,
+    "hostname": "shellypro2-2cbcbba07e40",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   }
+  ],
+  "devs": [
+   {
+    "id": "d0",
+    "name": "Zähler Allgemein",
+    "macs": [
+     "2c:bc:bb:a6:df:b4"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d1",
+    "name": "Zähler Kranhalle",
+    "macs": [
+     "2c:bc:bb:b2:d0:d8"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d2",
+    "name": "Zähler Schlosserei",
+    "macs": [
+     "ac:15:18:7a:96:b8"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d3",
+    "name": "Zähler Wohnung",
+    "macs": [
+     "ac:15:18:7c:26:d8"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d4",
+    "name": "shellypro3em-load",
+    "macs": [
+     "2c:bc:bb:a5:eb:e4"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d5",
+    "name": "shellypro3em-grid",
+    "macs": [
+     "2c:bc:bb:a5:cd:84"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d6",
+    "name": "shellypro3-Heizluefter-Schlosserei",
+    "macs": [
+     "88:13:bf:f6:82:78"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d7",
+    "name": "shellypro2-UV-Wohnung",
+    "macs": [
+     "2c:bc:bb:9e:6a:a8"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d8",
+    "name": "shellypro2-heizung-Schlosserei",
+    "macs": [
+     "2c:bc:bb:a0:7e:40"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   }
+  ],
+  "expect": {
+   "2c:bc:bb:a6:df:b7": [
+    "hostname",
+    [
+     "d0"
+    ]
+   ],
+   "2c:bc:bb:b2:d0:db": [
+    "hostname",
+    [
+     "d1"
+    ]
+   ],
+   "ac:15:18:7a:96:bb": [
+    "hostname",
+    [
+     "d2"
+    ]
+   ],
+   "ac:15:18:7c:26:db": [
+    "hostname",
+    [
+     "d3"
+    ]
+   ],
+   "2c:bc:bb:a5:eb:e7": [
+    "hostname",
+    [
+     "d4"
+    ]
+   ],
+   "2c:bc:bb:a5:cd:87": [
+    "hostname",
+    [
+     "d5"
+    ]
+   ],
+   "88:13:bf:f6:82:7b": [
+    "hostname",
+    [
+     "d6"
+    ]
+   ],
+   "2c:bc:bb:9e:6a:ab": [
+    "hostname",
+    [
+     "d7"
+    ]
+   ],
+   "2c:bc:bb:a0:7e:43": [
+    "hostname",
+    [
+     "d8"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "no URL, other hostname: Ethernet MAC (base + 3)",
+  "clients": [
+   {
+    "mac": "2c:bc:bb:a6:df:b7",
+    "ip": "192.168.30.94",
+    "fixed_ip": "192.168.30.94",
+    "use_fixedip": true,
+    "hostname": "esp-device",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:b2:d0:db",
+    "ip": "192.168.30.95",
+    "fixed_ip": "192.168.30.95",
+    "use_fixedip": true,
+    "hostname": "esp-device",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "ac:15:18:7a:96:bb",
+    "ip": "192.168.30.96",
+    "fixed_ip": "192.168.30.96",
+    "use_fixedip": true,
+    "hostname": "esp-device",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "ac:15:18:7c:26:db",
+    "ip": "192.168.30.97",
+    "fixed_ip": "192.168.30.97",
+    "use_fixedip": true,
+    "hostname": "esp-device",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:a5:eb:e7",
+    "ip": "192.168.30.25",
+    "fixed_ip": "192.168.30.25",
+    "use_fixedip": true,
+    "hostname": "esp-device",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:a5:cd:87",
+    "ip": "192.168.30.23",
+    "fixed_ip": "192.168.30.23",
+    "use_fixedip": true,
+    "hostname": "esp-device",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "88:13:bf:f6:82:7b",
+    "ip": "192.168.30.21",
+    "fixed_ip": "192.168.30.21",
+    "use_fixedip": true,
+    "hostname": "esp-device",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:9e:6a:ab",
+    "ip": "192.168.30.19",
+    "fixed_ip": "192.168.30.19",
+    "use_fixedip": true,
+    "hostname": "esp-device",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:a0:7e:43",
+    "ip": "192.168.30.17",
+    "fixed_ip": "192.168.30.17",
+    "use_fixedip": true,
+    "hostname": "esp-device",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   }
+  ],
+  "devs": [
+   {
+    "id": "d0",
+    "name": "Zähler Allgemein",
+    "macs": [
+     "2c:bc:bb:a6:df:b4"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d1",
+    "name": "Zähler Kranhalle",
+    "macs": [
+     "2c:bc:bb:b2:d0:d8"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d2",
+    "name": "Zähler Schlosserei",
+    "macs": [
+     "ac:15:18:7a:96:b8"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d3",
+    "name": "Zähler Wohnung",
+    "macs": [
+     "ac:15:18:7c:26:d8"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d4",
+    "name": "shellypro3em-load",
+    "macs": [
+     "2c:bc:bb:a5:eb:e4"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d5",
+    "name": "shellypro3em-grid",
+    "macs": [
+     "2c:bc:bb:a5:cd:84"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d6",
+    "name": "shellypro3-Heizluefter-Schlosserei",
+    "macs": [
+     "88:13:bf:f6:82:78"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d7",
+    "name": "shellypro2-UV-Wohnung",
+    "macs": [
+     "2c:bc:bb:9e:6a:a8"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d8",
+    "name": "shellypro2-heizung-Schlosserei",
+    "macs": [
+     "2c:bc:bb:a0:7e:40"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   }
+  ],
+  "expect": {
+   "2c:bc:bb:a6:df:b7": [
+    "mac_offset",
+    [
+     "d0"
+    ]
+   ],
+   "2c:bc:bb:b2:d0:db": [
+    "mac_offset",
+    [
+     "d1"
+    ]
+   ],
+   "ac:15:18:7a:96:bb": [
+    "mac_offset",
+    [
+     "d2"
+    ]
+   ],
+   "ac:15:18:7c:26:db": [
+    "mac_offset",
+    [
+     "d3"
+    ]
+   ],
+   "2c:bc:bb:a5:eb:e7": [
+    "mac_offset",
+    [
+     "d4"
+    ]
+   ],
+   "2c:bc:bb:a5:cd:87": [
+    "mac_offset",
+    [
+     "d5"
+    ]
+   ],
+   "88:13:bf:f6:82:7b": [
+    "mac_offset",
+    [
+     "d6"
+    ]
+   ],
+   "2c:bc:bb:9e:6a:ab": [
+    "mac_offset",
+    [
+     "d7"
+    ]
+   ],
+   "2c:bc:bb:a0:7e:43": [
+    "mac_offset",
+    [
+     "d8"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "IP on two HA devices: no match",
+  "clients": [
+   {
+    "mac": "2c:bc:bb:00:00:99",
+    "ip": "192.168.30.50",
+    "fixed_ip": "192.168.30.50",
+    "use_fixedip": true,
+    "hostname": "plug",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   }
+  ],
+  "devs": [
+   {
+    "id": "a",
+    "name": "A",
+    "macs": [
+     "2c:bc:bb:00:00:10"
+    ],
+    "url": "http://192.168.30.50",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "b",
+    "name": "B",
+    "macs": [
+     "2c:bc:bb:00:00:20"
+    ],
+    "url": "http://192.168.30.50",
+    "domains": [
+     "shelly"
+    ]
+   }
+  ],
+  "expect": {
+   "2c:bc:bb:00:00:99": null
+  }
+ },
+ {
+  "name": "IP on two clients: no match",
+  "devs": [
+   {
+    "id": "a",
+    "name": "A",
+    "macs": [
+     "2c:bc:bb:00:00:10"
+    ],
+    "url": "http://192.168.30.60",
+    "domains": [
+     "shelly"
+    ]
+   }
+  ],
+  "clients": [
+   {
+    "mac": "aa:00:00:00:00:01",
+    "ip": "192.168.30.60",
+    "fixed_ip": "192.168.30.60",
+    "use_fixedip": true,
+    "hostname": "x",
+    "oui": "",
+    "conn": "wired"
+   },
+   {
+    "mac": "aa:00:00:00:00:02",
+    "ip": "192.168.30.60",
+    "fixed_ip": "",
+    "use_fixedip": false,
+    "hostname": "y",
+    "oui": "",
+    "conn": "wired"
+   }
+  ],
+  "expect": {
+   "aa:00:00:00:00:01": null,
+   "aa:00:00:00:00:02": null
+  }
+ },
+ {
+  "name": "device already matched by MAC is not reused",
+  "devs": [
+   {
+    "id": "wifi",
+    "name": "SchalterBureau",
+    "macs": [
+     "ac:eb:e6:f1:0c:6c"
+    ],
+    "url": "http://192.168.30.116",
+    "domains": [
+     "shelly"
+    ]
+   }
+  ],
+  "clients": [
+   {
+    "mac": "ac:eb:e6:f1:0c:6c",
+    "ip": "192.168.30.116",
+    "fixed_ip": "192.168.30.116",
+    "use_fixedip": true,
+    "hostname": "shellyplus1-acebe6f10c6c",
+    "oui": "Espressif Inc.",
+    "conn": "wifi"
+   },
+   {
+    "mac": "aa:00:00:00:00:03",
+    "ip": "192.168.30.116",
+    "fixed_ip": "",
+    "use_fixedip": false,
+    "hostname": "old",
+    "oui": "",
+    "conn": "wired"
+   }
+  ],
+  "expect": {
+   "ac:eb:e6:f1:0c:6c": [
+    "mac",
+    [
+     "wifi"
+    ]
+   ],
+   "aa:00:00:00:00:03": null
+  }
+ },
+ {
+  "name": "UniFi tracker with the Ethernet MAC does not block the match",
+  "clients": [
+   {
+    "mac": "2c:bc:bb:a6:df:b7",
+    "ip": "192.168.30.94",
+    "fixed_ip": "192.168.30.94",
+    "use_fixedip": true,
+    "hostname": "shellypro3em-2cbcbba6dfb4",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   }
+  ],
+  "devs": [
+   {
+    "id": "tracker",
+    "name": "unifi tracker",
+    "macs": [
+     "2c:bc:bb:a6:df:b7"
+    ],
+    "url": "",
+    "domains": [
+     "unifi"
+    ]
+   },
+   {
+    "id": "d0",
+    "name": "Zähler Allgemein",
+    "macs": [
+     "2c:bc:bb:a6:df:b4"
+    ],
+    "url": "http://192.168.30.94",
+    "domains": [
+     "shelly"
+    ]
+   }
+  ],
+  "expect": {
+   "2c:bc:bb:a6:df:b7": [
+    "ip",
+    [
+     "d0"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "MAC formats: upper case, dashes, no separators",
+  "clients": [
+   {
+    "mac": "2c:bc:bb:a6:df:b7",
+    "ip": "",
+    "fixed_ip": "",
+    "use_fixedip": false,
+    "hostname": "shellypro3em-2cbcbba6dfb4",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:a6:00:03",
+    "ip": "",
+    "fixed_ip": "",
+    "use_fixedip": true,
+    "hostname": "x",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   }
+  ],
+  "devs": [
+   {
+    "id": "d0",
+    "name": "Zähler Allgemein",
+    "macs": [
+     "2C-BC-BB-A6-DF-B4"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d1",
+    "name": "other",
+    "macs": [
+     "2cbcbba60000"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   }
+  ],
+  "expect": {
+   "2c:bc:bb:a6:df:b7": [
+    "hostname",
+    [
+     "d0"
+    ]
+   ],
+   "2c:bc:bb:a6:00:03": [
+    "mac_offset",
+    [
+     "d1"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "MAC offset not for WiFi or other vendors",
+  "devs": [
+   {
+    "id": "d1",
+    "name": "other",
+    "macs": [
+     "2c:bc:bb:a6:00:00"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   }
+  ],
+  "clients": [
+   {
+    "mac": "2c:bc:bb:a6:00:03",
+    "ip": "",
+    "fixed_ip": "",
+    "use_fixedip": true,
+    "hostname": "x",
+    "oui": "Espressif Inc.",
+    "conn": "wifi"
+   },
+   {
+    "mac": "2c:bc:bb:a6:00:02",
+    "ip": "",
+    "fixed_ip": "",
+    "use_fixedip": true,
+    "hostname": "y",
+    "oui": "Apple, Inc.",
+    "conn": "wired"
+   }
+  ],
+  "expect": {
+   "2c:bc:bb:a6:00:03": null,
+   "2c:bc:bb:a6:00:02": null
+  }
+ },
+ {
+  "name": "two devices within MAC - 1 … 3: no match",
+  "clients": [
+   {
+    "mac": "2c:bc:bb:a6:00:03",
+    "ip": "",
+    "fixed_ip": "",
+    "use_fixedip": true,
+    "hostname": "x",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   }
+  ],
+  "devs": [
+   {
+    "id": "d1",
+    "name": "one",
+    "macs": [
+     "2c:bc:bb:a6:00:00"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   },
+   {
+    "id": "d2",
+    "name": "two",
+    "macs": [
+     "2c:bc:bb:a6:00:01"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   }
+  ],
+  "expect": {
+   "2c:bc:bb:a6:00:03": null
+  }
+ },
+ {
+  "name": "device found for two clients: neither",
+  "devs": [
+   {
+    "id": "d1",
+    "name": "one",
+    "macs": [
+     "2c:bc:bb:a6:00:00"
+    ],
+    "url": "",
+    "domains": [
+     "shelly"
+    ]
+   }
+  ],
+  "clients": [
+   {
+    "mac": "2c:bc:bb:a6:00:03",
+    "ip": "",
+    "fixed_ip": "",
+    "use_fixedip": true,
+    "hostname": "x",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   },
+   {
+    "mac": "2c:bc:bb:a6:00:02",
+    "ip": "",
+    "fixed_ip": "",
+    "use_fixedip": true,
+    "hostname": "y",
+    "oui": "Espressif Inc.",
+    "conn": "wired"
+   }
+  ],
+  "expect": {
+   "2c:bc:bb:a6:00:03": null,
+   "2c:bc:bb:a6:00:02": null
+  }
+ },
+ {
+  "name": "URL with a host name: no IP match",
+  "clients": [
+   {
+    "mac": "aa:00:00:00:00:04",
+    "ip": "192.168.30.70",
+    "fixed_ip": "192.168.30.70",
+    "use_fixedip": true,
+    "hostname": "x",
+    "oui": "",
+    "conn": "wired"
+   }
+  ],
+  "devs": [
+   {
+    "id": "n",
+    "name": "N",
+    "macs": [
+     "11:22:33:44:55:66"
+    ],
+    "url": "http://nas.local",
+    "domains": [
+     "synology_dsm"
+    ]
+   }
+  ],
+  "expect": {
+   "aa:00:00:00:00:04": null
+  }
+ }
+]

@@ -25,6 +25,10 @@ jobs:
             python3 -m py_compile "$f"
             python3 -m pyflakes "$f"
           done
+      - name: Tests – Home Assistant matching (server and UI, same cases)
+        run: |
+          python3 -m unittest discover -s dhcp_reservations_beta/tests
+          node dhcp_reservations_beta/tests/test_ha_match.js
       - name: UI – inline scripts and language files
         run: |
           node -e '
