@@ -2644,12 +2644,14 @@ function defaultEnd(p) {
   const first = p.r.start + 1, size = p.r.size, offs = size >= 64 ? [0.39, 0.59, 0.2, 0.78].map(f => Math.round(size * f / (size >= 200 ? 10 : 1)) * (size >= 200 ? 10 : 1)) : [Math.floor(size / 2)];
   const need = p.fixed * 1.5 + 10, pool = Math.max(p.dyn * 3, 30);
   for (const o of offs) { const end = p.r.start + o - 1; if (end - first + 1 >= need && (p.r.end - 1) - end >= pool) return end; }
+  // no layout leaves the ideal pool: the smallest block that holds the fixed IPs, if the pool keeps its minimum (30)
+  for (const o of [...offs].sort((a, b) => a - b)) { const end = p.r.start + o - 1; if (end - first + 1 >= need && (p.r.end - 1) - end >= 30) return end; }
   return p.r.start + offs[0] - 1;
 }
 // UniFi "Auto-Scale Network": UniFi manages subnet and DHCP range itself
 const autoScaleTag = n => n?.auto_scale ? ` <span class="tag as" title="Auto-Scale Network is on in UniFi: UniFi manages subnet and DHCP range itself. CleanUp switches it off when it sets the pool.">Auto-Scale</span>` : "";
 // one network's proposal; end = last address of the fixed block
-function buildCleanFor(n, endX, prev) {
+function buildCleanFor(n, endX, prev, auto = endX == null, tight = false) {
   const p = planNet(n); if (!p) return null;
   const first = p.r.start + 1, last = p.r.end - 1;
   const inNet = x => x >= p.r.start && x <= p.r.end;
@@ -2708,7 +2710,7 @@ function buildCleanFor(n, endX, prev) {
     for (const [g, cs] of order) {
       cs.sort((a, b) => (a.name || a.hostname || "").localeCompare(b.name || b.hostname || "", "en", { numeric: true }));
       for (const c of cs) { while (cur <= end && !freeFor(cur, c)) cur++; if (cur > end) { err = "The groups do not fit into the fixed range – raise the limit."; break; } plan.set(c.mac, cur); c._grp = g; taken.add(cur); cur++; }
-      cur = p.r.start + Math.ceil((cur - p.r.start + 1) / 10) * 10;
+      if (!tight) cur = p.r.start + Math.ceil((cur - p.r.start + 1) / 10) * 10; // tight: groups follow each other without the reserve
     }
   }
   for (const c of pinned) plan.set(c.mac, ipNum(c.fixed_ip));
@@ -2718,6 +2720,13 @@ function buildCleanFor(n, endX, prev) {
     err: dhcpOff ? (n.dhcp_relay ? "DHCP is relayed to another server – CleanUp is not possible here." : "The DHCP server of this network is off – CleanUp is not possible here.") : err,
     poolChange: !dhcpOff && (p.ps !== poolS || p.pe !== poolE) };
   b.rows = dhcpOff ? [] : fixed.filter(c => plan.has(c.mac) && plan.get(c.mac) !== ipNum(c.fixed_ip)).map(c => ({ c, b, nip: ipStr(plan.get(c.mac)), grp: CL.strategy === "ha" || CL.strategy === "group" ? c._grp : groupKey(c), sel: prev.get(c.mac) ?? true, status: "chg" }));
+  // when the groups do not fit: an automatic limit is raised in steps of ten (the pool keeps its minimum); at the
+  // highest possible limit the groups are packed without their reserve; only then the proposal fails – with the reason
+  if (b.err && !dhcpOff && CL.strategy !== "pool") {
+    if (auto && !tight && end + 10 <= poolE0 - minPool) return buildCleanFor(n, end + 10, prev, true);
+    if (!tight && (CL.strategy === "ha" || CL.strategy === "group")) { const t = buildCleanFor(n, end, prev, false, true); t.tight = true; return t; }
+    if (end >= poolE0 - minPool) b.err = I18N.tr(`The fixed IPs do not fit below the DHCP pool – it needs at least ${minPool} addresses for ${p.dyn} dynamic clients.`);
+  }
   return b;
 }
 // tidiness after the checked measures of one network
@@ -2870,7 +2879,7 @@ function renderClean() {
   const pinIn = pins.some(c => CL.bs.some(b => b.inc && ipNum(c.fixed_ip) >= b.poolS && ipNum(c.fixed_ip) <= b.poolE));
   const pinTxt = pins.length ? ` <b style="color:var(--hab)"><span>Home Assistant host</span> (<span translate="no">${pins.map(c => esc(c.name || c.hostname || c.mac) + ", " + esc(c.fixed_ip)).join("; ")}</span>) <span>keeps its address.</span></b>${pinIn ? ' <span style="color:var(--hab)">It stays inside the DHCP pool as a reservation, so the pool keeps its size.</span>' : ""}` : "";
   const where = multi ? `in ${inc.length} ${inc.length === 1 ? "network" : "networks"}` : `into .${b0.first & 255} – .${b0.end & 255}`;
-  $("#clM1").innerHTML = m("move", `4 · Move ${sel.length} fixed ${sel.length === 1 ? "IP" : "IPs"} ${where}`, CL.rows.length ? `<span>${CL.strategy === "group" ? "Renumbered in blocks per vendor." : CL.strategy === "ha" ? "Renumbered in blocks per Home Assistant integration; devices not in HA come last." : "Only fixed IPs in the future DHCP pool, on the gateway or used twice move; all others keep their address."}</span>${multi ? " <span>Every device stays in its network.</span>" : ""} <span>Untick single devices below.</span>${pinTxt}${haHits ? ` <b style="color:var(--warn)">${haHits} of them ${haHits === 1 ? "is" : "are"} known to Home Assistant</b> – check integrations that are configured with an IP (Shelly, ESPHome, cameras …).` : ""}${fwHits ? ` <b style="color:var(--warn)">${fwHits} of them ${fwHits === 1 ? "is" : "are"} used by IP in firewall policies</b> – <span>update those policies in UniFi after the move (see the notes below).</span>` : ""}` : (CL.strategy === "pool" ? "Pool only: no device changes its address." : "Nothing to move – all fixed IPs already lie in the fixed range.") + pinTxt, !CL.rows.length);
+  $("#clM1").innerHTML = m("move", `4 · Move ${sel.length} fixed ${sel.length === 1 ? "IP" : "IPs"} ${where}`, CL.rows.length ? `<span>${CL.strategy === "group" ? "Renumbered in blocks per vendor." + (CL.bs.some(b => b.inc && b.tight) ? " " + I18N.tr("Not enough room for a reserve after each group – the groups follow each other directly.") : "") : CL.strategy === "ha" ? "Renumbered in blocks per Home Assistant integration; devices not in HA come last." + (CL.bs.some(b => b.inc && b.tight) ? " " + I18N.tr("Not enough room for a reserve after each group – the groups follow each other directly.") : "") : "Only fixed IPs in the future DHCP pool, on the gateway or used twice move; all others keep their address."}</span>${multi ? " <span>Every device stays in its network.</span>" : ""} <span>Untick single devices below.</span>${pinTxt}${haHits ? ` <b style="color:var(--warn)">${haHits} of them ${haHits === 1 ? "is" : "are"} known to Home Assistant</b> – check integrations that are configured with an IP (Shelly, ESPHome, cameras …).` : ""}${fwHits ? ` <b style="color:var(--warn)">${fwHits} of them ${fwHits === 1 ? "is" : "are"} used by IP in firewall policies</b> – <span>update those policies in UniFi after the move (see the notes below).</span>` : ""}` : (CL.strategy === "pool" ? "Pool only: no device changes its address." : "Nothing to move – all fixed IPs already lie in the fixed range.") + pinTxt, !CL.rows.length);
   $("#clMoves").hidden = !CL.rows.length;
   $("#clMV").innerHTML = `<label class="measure"><input type="checkbox" checked disabled><span class="h">1 · Save a version of the current settings</span><span class="d">Always first – undo anytime via <i>Versions › Restore</i>.</span></label>`;
   const cflWifi = dynIn.filter(canReconnect), cflOther = dynIn.length - cflWifi.length;
@@ -2899,7 +2908,7 @@ function renderClean() {
   all.disabled = !vis.length; all.checked = vis.length > 0 && nS === vis.length; all.indeterminate = nS > 0 && nS < vis.length;
   // footer
   const cflWifi2 = CL.m.rcc ? dynIn.filter(canReconnect) : [];
-  const btn = $("#clApply"), todo = (CL.m.move ? sel.length : 0) + (CL.m.pool ? pools.length : 0);
+  const btn = $("#clApply"), todo = (CL.m.move ? sel.length : 0) + (CL.m.pool ? pools.length : 0) + (CL.m.rc ? clLeftover().length : 0); // reconnecting leftovers alone is a run too
   const steps = ["save a version of the current settings", CL.m.pool && pools.length ? `change the DHCP ${pools.length === 1 ? "pool" : "pools"} (${pools.map(b => `${b.n.name} ${poolTxt(b.poolS, b.poolE)}`).join(" · ")})` : "",
     cflWifi2.length ? `reconnect ${cflWifi2.length} conflicting Wi-Fi ${cflWifi2.length === 1 ? "client" : "clients"}` : "",
     CL.m.move && sel.length ? `move ${sel.length} fixed ${sel.length === 1 ? "IP" : "IPs"}` : "",
@@ -2908,7 +2917,8 @@ function renderClean() {
   if (CL.done) { btn.textContent = "Close"; btn.disabled = false; }
   else if (CL.confirm) { btn.textContent = CL.running ? "Applying …" : "Confirm & apply"; btn.disabled = CL.running; }
   else {
-    const parts = [CL.m.move && sel.length ? `${sel.length} ${sel.length === 1 ? "move" : "moves"}` : "", CL.m.pool && pools.length ? (pools.length > 1 ? `${pools.length} pool changes` : "pool change") : ""].filter(Boolean);
+    const parts = [CL.m.move && sel.length ? `${sel.length} ${sel.length === 1 ? "move" : "moves"}` : "", CL.m.pool && pools.length ? (pools.length > 1 ? `${pools.length} pool changes` : "pool change") : "",
+      CL.m.rc && clLeftover().length ? `${clLeftover().length} ${clLeftover().length === 1 ? "reconnect" : "reconnects"}` : ""].filter(Boolean);
     btn.textContent = parts.length ? "Apply " + parts.join(" + ") + " …" : "Nothing to apply"; btn.disabled = !todo || !!errs.length;
   }
   if (CL.result && (CL.running || CL.done)) {

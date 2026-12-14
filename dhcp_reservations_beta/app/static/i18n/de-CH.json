@@ -1607,5 +1607,9 @@
  "Could not resolve the swap": "De Tuusch het sich nöd la uflöse",
  "Also 1 WiFi client whose fixed IP is already set but that still uses its old address (e.g. after an interrupted run):": "Usserdem 1 WLAN-Client, wo sini fixi IP scho gsetzt isch, aber no sini alt Adrässe bruucht (z. B. nach emene abbrochnige Lauf):",
  "Also {0} WiFi clients whose fixed IP is already set but that still use their old address (e.g. after an interrupted run):": "Usserdem {0} WLAN-Clients, wo ihri fixi IP scho gsetzt isch, aber no ihri alt Adrässe bruuched (z. B. nach emene abbrochnige Lauf):",
- "Waiting for the first devices to take their new address … {0} s": "Warte, bis di erschte Grät ihri neu Adrässe händ … {0} s"
+ "Waiting for the first devices to take their new address … {0} s": "Warte, bis di erschte Grät ihri neu Adrässe händ … {0} s",
+ "Not enough room for a reserve after each group – the groups follow each other directly.": "Nöd gnueg Platz für e Reserve nach jedere Gruppe – d Gruppe folged direkt ufenand.",
+ "The fixed IPs do not fit below the DHCP pool – it needs at least {0} addresses for {1} dynamic clients.": "D fixe IPs passed nöd under de DHCP-Pool – er bruucht mindestens {0} Adrässe für {1} dynamischi Clients.",
+ "{0} reconnects": "{0}× neu verbinde",
+ "{0} reconnect": "{0}× neu verbinde"
 }

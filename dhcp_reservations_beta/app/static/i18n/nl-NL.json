@@ -1607,5 +1607,9 @@
  "Could not resolve the swap": "De ruil kon niet worden opgelost",
  "Also 1 WiFi client whose fixed IP is already set but that still uses its old address (e.g. after an interrupted run):": "Ook 1 wificlient waarvan het vaste IP al is ingesteld maar die nog zijn oude adres gebruikt (bijv. na een onderbroken run):",
  "Also {0} WiFi clients whose fixed IP is already set but that still use their old address (e.g. after an interrupted run):": "Ook {0} wificlients waarvan het vaste IP al is ingesteld maar die nog hun oude adres gebruiken (bijv. na een onderbroken run):",
- "Waiting for the first devices to take their new address … {0} s": "Wachten tot de eerste apparaten hun nieuwe adres hebben … {0} s"
+ "Waiting for the first devices to take their new address … {0} s": "Wachten tot de eerste apparaten hun nieuwe adres hebben … {0} s",
+ "Not enough room for a reserve after each group – the groups follow each other directly.": "Niet genoeg ruimte voor een reserve na elke groep – de groepen volgen direct op elkaar.",
+ "The fixed IPs do not fit below the DHCP pool – it needs at least {0} addresses for {1} dynamic clients.": "De vaste IP's passen niet onder de DHCP-pool – die heeft minstens {0} adressen nodig voor {1} dynamische clients.",
+ "{0} reconnects": "{0}× opnieuw verbinden",
+ "{0} reconnect": "{0}× opnieuw verbinden"
 }

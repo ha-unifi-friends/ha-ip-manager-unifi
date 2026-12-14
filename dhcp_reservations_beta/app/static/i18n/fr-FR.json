@@ -1607,5 +1607,9 @@
  "Could not resolve the swap": "Impossible de résoudre l'échange",
  "Also 1 WiFi client whose fixed IP is already set but that still uses its old address (e.g. after an interrupted run):": "Également 1 client Wi-Fi dont l'IP fixe est déjà définie mais qui utilise encore son ancienne adresse (p. ex. après une exécution interrompue) :",
  "Also {0} WiFi clients whose fixed IP is already set but that still use their old address (e.g. after an interrupted run):": "Également {0} clients Wi-Fi dont l'IP fixe est déjà définie mais qui utilisent encore leur ancienne adresse (p. ex. après une exécution interrompue) :",
- "Waiting for the first devices to take their new address … {0} s": "Attente que les premiers appareils prennent leur nouvelle adresse … {0} s"
+ "Waiting for the first devices to take their new address … {0} s": "Attente que les premiers appareils prennent leur nouvelle adresse … {0} s",
+ "Not enough room for a reserve after each group – the groups follow each other directly.": "Pas assez de place pour une réserve après chaque groupe – les groupes se suivent directement.",
+ "The fixed IPs do not fit below the DHCP pool – it needs at least {0} addresses for {1} dynamic clients.": "Les IP fixes ne tiennent pas sous le pool DHCP – il lui faut au moins {0} adresses pour {1} clients dynamiques.",
+ "{0} reconnects": "{0} reconnexions",
+ "{0} reconnect": "{0} reconnexion"
 }
