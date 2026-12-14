@@ -1568,5 +1568,12 @@
  "The version could not be saved – nothing was changed.": "D Version het nöd chöne gspeicheret werde – es isch nüt gänderet worde.",
  "Restore version": "Version widerherstelle",
  "CSV import": "CSV-Import",
- "Names from Home Assistant": "Näme us Home Assistant"
+ "Names from Home Assistant": "Näme us Home Assistant",
+ "already has a fixed IP": "het scho e fixi IP",
+ "offline": "offline",
+ "address in no known network": "Adrässe i keim bekannte Netzwerk",
+ "address not in its override network": "Adrässe nöd im erzwungnige Netzwerk",
+ "address reserved for another client": "Adrässe für en andere Client reserviert",
+ "1 of them is hidden by the filters": "1 dervo isch dur d Filter usblendet",
+ "{0} of them are hidden by the filters": "{0} dervo sind dur d Filter usblendet"
 }

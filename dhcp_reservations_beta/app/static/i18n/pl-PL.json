@@ -1568,5 +1568,12 @@
  "The version could not be saved – nothing was changed.": "Nie udało się zapisać wersji – nic nie zmieniono.",
  "Restore version": "Przywróć wersję",
  "CSV import": "Import CSV",
- "Names from Home Assistant": "Nazwy z Home Assistant"
+ "Names from Home Assistant": "Nazwy z Home Assistant",
+ "already has a fixed IP": "ma już stałe IP",
+ "offline": "offline",
+ "address in no known network": "adres w żadnej znanej sieci",
+ "address not in its override network": "adres poza wymuszoną siecią",
+ "address reserved for another client": "adres zarezerwowany dla innego klienta",
+ "1 of them is hidden by the filters": "1 z nich jest ukryty przez filtry",
+ "{0} of them are hidden by the filters": "{0} z nich jest ukrytych przez filtry"
 }
