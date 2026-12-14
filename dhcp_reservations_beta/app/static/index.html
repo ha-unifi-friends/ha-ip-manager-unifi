@@ -2922,10 +2922,18 @@ function renderClean() {
 async function runMoves(items, held, onDone) {
   let pending = [...items];
   const put = (it, ip) => api("api/client", clientBody(it.c, { use_fixedip: true, fixed_ip: ip, network_id: it.netId }));
+  const parked = new Set(), nameOf = mac => { const c = state.clients.find(q => q.mac === mac); return c ? c.name || c.hostname || mac : mac; };
   while (pending.length) {
     const ready = pending.filter(it => !held.has(it.ip) || held.get(it.ip) === it.c.mac);
-    if (!ready.length) { // cycle: park the first device on an address nobody uses or plans
-      const it = pending[0], p = planNet(net(it.netId)), planned = new Set(pending.map(q => q.ip)), busy = it.b?.busy || new Map();
+    if (!ready.length) {
+      // an address held by a device that does not move (e.g. its own move failed): parking cannot help – report it
+      const movers = new Set(pending.map(q => q.c.mac)), blocked = pending.filter(it => !movers.has(held.get(it.ip)));
+      if (blocked.length) { for (const it of blocked) onDone(it, false, I18N.tr(`${it.ip} is still reserved for ${nameOf(held.get(it.ip))}`)); pending = pending.filter(it => !blocked.includes(it)); continue; }
+      // a real cycle (A wants B's address, B wants A's): park one device once on a free address
+      const it = pending.find(q => !parked.has(q));
+      if (!it) { for (const q of pending) onDone(q, false, I18N.tr("Could not resolve the swap")); break; }
+      parked.add(it);
+      const p = planNet(net(it.netId)), planned = new Set(pending.map(q => q.ip)), busy = it.b?.busy || new Map();
       let viaTmp = null;
       for (let x = p.r.end - 1; x > p.r.start; x--) { const ip = ipStr(x); if (x !== p.gw && !held.has(ip) && !planned.has(ip) && !busy.has(x)) { viaTmp = ip; break; } }
       if (!viaTmp) { for (const q of pending) onDone(q, false, "No free address to resolve the swap"); break; }

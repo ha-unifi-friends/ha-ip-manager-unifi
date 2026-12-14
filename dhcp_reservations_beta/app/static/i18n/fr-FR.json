@@ -1602,5 +1602,7 @@
  "{0} of {1} already use their new IP": "{0} sur {1} utilisent déjà leur nouvelle IP",
  "Next check in {0} s (round {1} of {2}) …": "Prochaine vérification dans {0} s (tour {1} sur {2}) …",
  "Stopped – see the result below.": "Arrêté – voir le résultat ci-dessous.",
- "Done – the result and Undo are below the proposal.": "Terminé – le résultat et Annuler sont sous la proposition."
+ "Done – the result and Undo are below the proposal.": "Terminé – le résultat et Annuler sont sous la proposition.",
+ "{0} is still reserved for {1}": "{0} est encore réservée pour {1}",
+ "Could not resolve the swap": "Impossible de résoudre l'échange"
 }
