@@ -1544,5 +1544,6 @@
  "This is not the certificate the controller presented.": "Das isch nöd s Zertifikat, wo de Controller zeigt het.",
  "Invalid request – a value has the wrong type or format.": "Ungültigi Aafrog – en Wert het de falsch Typ oder s falsch Format.",
  "The address of Home Assistant is not known, so the app cannot check whether this rule would lock it out of the UniFi console.": "D Adrässe vo Home Assistant isch nöd bekannt – d App cha drum nöd prüefe, öb die Regle Home Assistant vo de UniFi-Konsole uussperre würd.",
- "Narrow the destination, or create the rule in UniFi.": "Grenz s Ziel ii oder erstell d Regle i UniFi."
+ "Narrow the destination, or create the rule in UniFi.": "Grenz s Ziel ii oder erstell d Regle i UniFi.",
+ "Unused / outdated reservation": "Unbruuchti / veralteti Reservierig"
 }
