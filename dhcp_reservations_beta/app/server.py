@@ -53,6 +53,7 @@ def _addon_version():
 
 ADDON_VERSION = _addon_version()
 HIST_CACHE = {}  # version id -> (mtime, clients, networks, aps)
+HIST_CACHE_MAX = 40  # versions kept in memory for the device history
 HIST_LOCK = threading.Lock()
 SETTINGS_LOCK = threading.Lock()
 SCAN_LOCK = threading.Lock()
@@ -203,6 +204,7 @@ class Unifi:
         self.csrf = ""
         self.lock = threading.Lock()
         self.logged_in = False
+        self.relogin_at = 0  # last new login after a server error
         self.gen = 0  # counts the logins, so parallel requests that saw the same stale session log in only once
         self.api_key = str(opts.get("api_key") or "").strip()
         self.int_site = None
@@ -384,6 +386,9 @@ class Unifi:
                 msg = (payload.get("meta") or {}).get("msg") if isinstance(payload, dict) else None
                 raise UnifiError(f"Controller error ({msg or f'HTTP {status}'}) – the change may have been applied anyway. "
                                  "Press Refresh and check before trying again.", 502)
+            if time.time() - self.relogin_at < 60:
+                raise UnifiError(f"Controller returned HTTP {status} for {path}.", 502)
+            self.relogin_at = time.time()
             time.sleep(1)
             try:
                 self._session(stale=gen)
@@ -468,7 +473,8 @@ def build_snapshot(api):
     for i, a in enumerate(extra):
         r = merge({}, a, a)
         r["mac"] = ""
-        r["key"] = f"teleport:{a.get('id') or a.get('_id') or i}"  # stable id in the UI (selection, details)
+        ident = a.get("id") or a.get("_id") or hashlib.sha1("|".join(str(a.get(k) or "") for k in ("name", "hostname", "ip")).encode()).hexdigest()[:12]
+        r["key"] = f"teleport:{ident}"  # stable id in the UI (selection, details)
         rows[r["key"]] = r
     # UniFi devices (APs, switches, gateway) are not in stat/sta – status, IP and uplink come from stat/device.
     devs = api.call("GET", "/stat/device")
@@ -1253,7 +1259,7 @@ def firewall_state(api):
 # ---------------------------------------------------------------- firewall: order of the custom policies of one zone pair
 def _int_list(api, path):
     out, off = [], 0
-    while True:
+    for _ in range(100):  # at most 20 000 entries – a guard against an API that ignores the offset
         st, res = api.integration("GET", f"{path}{'&' if '?' in path else '?'}offset={off}&limit=200")
         if st != 200:
             msg = (res or {}).get("message") or (res or {}).get("code") or f"HTTP {st}" if isinstance(res, dict) else f"HTTP {st}"
@@ -1264,6 +1270,7 @@ def _int_list(api, path):
         if not data or len(data) < 200 or (isinstance(total, int) and len(out) >= total):
             return out
         off += 200
+    return out
 
 
 def reorder_fw_policies(api, body, user=""):
@@ -1705,6 +1712,9 @@ def create_fw_policy(api, body, user=""):
         h = ha_host_ids(api)
         ctl = fw.get("controller_ip") or ""
         ctl_zone = zone_of_ip(ctl) if ctl and not any(ipaddress.ip_address(ctl) == n.network_address + 1 for n, _ in nets if ctl) else gw_zone
+        if not h.get("ips") and dst["zone_id"] in (gw_zone, ctl_zone):
+            raise UnifiError("The address of Home Assistant is not known, so the app cannot check whether this rule would lock it "
+                             "out of the UniFi console.", 400, "Narrow the destination, or create the rule in UniFi.")
         for ip in h.get("ips") or []:
             if any(_fw_side_hits(src, zone_of_ip(ip), ip, mac) for mac in (h.get("macs") or [""])) and dst["zone_id"] in (gw_zone, ctl_zone) and \
                     (dst["matching_target"] == "ANY" or (ctl and _fw_side_hits(dst, dst["zone_id"], ctl, ""))):
@@ -1781,9 +1791,18 @@ def _save_fw_settings(body):
 # ---------------------------------------------------------------- versions
 def _write_json(path, data):
     tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"  # parallel writers never share a temp file
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
-    os.replace(tmp, path)
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+            f.flush()
+            os.fsync(f.fileno())  # on disk before it replaces the old file (power loss)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def _read_json(path, default):
@@ -1818,7 +1837,26 @@ def _vpath(vid):
 
 
 def _index():
-    return _read_json(os.path.join(VERSIONS_DIR, "index.json"), [])
+    idx = _read_json(os.path.join(VERSIONS_DIR, "index.json"), None)
+    if isinstance(idx, list):
+        return idx
+    # index missing or unreadable (e.g. power loss): rebuild it from the meta data in the version files
+    out = []
+    try:
+        names = sorted(n for n in os.listdir(VERSIONS_DIR) if n.endswith(".json") and n != "index.json")
+    except OSError:
+        return []
+    for n in names:
+        meta = (_read_json(os.path.join(VERSIONS_DIR, n), None) or {}).get("meta")
+        if isinstance(meta, dict) and meta.get("id") == n[:-5]:
+            out.append(meta)
+    if out:
+        log("Version index rebuilt from", len(out), "version files")
+        try:
+            _save_index(out)
+        except OSError as e:
+            log("Could not save the rebuilt version index:", e)
+    return out
 
 
 def _save_index(idx):
@@ -1895,7 +1933,8 @@ def _device_history(mac):
                 continue
             hit = HIST_CACHE[meta["id"]] = (mt, data.get("clients") or {}, data.get("networks") or [], data.get("aps") or [])
         out.append({"meta": meta, "record": hit[1].get(mac), "networks": hit[2], "aps": hit[3]})
-    for k in [k for k in HIST_CACHE if k not in ids]:
+    keep = set(m["id"] for m in sorted(_index(), key=lambda m: m.get("created", 0))[-HIST_CACHE_MAX:])
+    for k in [k for k in HIST_CACHE if k not in ids or k not in keep]:  # older versions are read again when needed
         HIST_CACHE.pop(k, None)
     return {"mac": mac, "versions": out}
 
@@ -2024,13 +2063,21 @@ def _check_new_devices(snap):
         _write_json(KNOWN_PATH, {c["mac"]: int(time.time()) for c in clients})
         log("Known devices initialised:", len(clients))
         return []
+    now = int(time.time())
     new = [c for c in clients if c["mac"] not in known]
+    changed = bool(new)
+    for c in clients:  # the value is "last seen" (refreshed once a day) – private MACs of phones would pile up otherwise
+        if known.get(c["mac"], 0) < now - 86400:
+            known[c["mac"]] = now
+            changed = True
+    present = {c["mac"] for c in clients}
+    for mac in [m for m, t in known.items() if m not in present and (not isinstance(t, (int, float)) or t < now - 180 * 86400)]:
+        del known[mac]
+        changed = True
+    if changed:
+        _write_json(KNOWN_PATH, known)
     if not new:
         return []
-    now = int(time.time())
-    for c in new:
-        known[c["mac"]] = now
-    _write_json(KNOWN_PATH, known)
     opt = notify_options()
     out = []
     for c in new:
@@ -2375,6 +2422,7 @@ API = None
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 60  # seconds a client may take to send its request
     server_version = "dhcp-reservations/1.0"
 
     def log_message(self, fmt, *args):
@@ -2518,6 +2566,12 @@ class Handler(BaseHTTPRequestHandler):
         except UnifiError as e:
             log("Error:", e)
             self._send(e.status, {"error": str(e), **({"hint": e.hint} if e.hint else {}), **e.extra})
+        except (TypeError, AttributeError, ValueError, KeyError) as e:
+            if method != "POST":
+                log("Unexpected error:", repr(e))
+                return self._send(500, {"error": "Internal error – details are in the app log."})
+            log("Invalid request:", path, repr(e))  # a value of the wrong type in the request body
+            self._send(400, {"error": "Invalid request – a value has the wrong type or format."})
         except Exception as e:  # noqa: BLE001
             log("Unexpected error:", repr(e))
             self._send(500, {"error": "Internal error – details are in the app log."})

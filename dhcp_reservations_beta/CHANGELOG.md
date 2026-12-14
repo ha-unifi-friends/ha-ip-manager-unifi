@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.56.0
+
+Stability from the full review (package 2).
+
+- **Saving:** files are written to disk completely before they replace the old ones (no empty version list after a power loss); a failed write leaves no temporary file. A lost or broken version list is rebuilt from the version files.
+- **Memory:** the device history keeps only the newest 40 versions in memory; older ones are read again when needed.
+- **Known devices:** the list behind the new-device notification forgets devices not seen for half a year – phones with private WiFi addresses no longer make it grow without end. (A device that returns after that counts as new again.)
+- **Errors:** a request with a wrong value type is answered with a clear «Invalid request» instead of «Internal error». A read that fails with a controller server error logs in again at most once a minute (protects the console's login limit). Paging the Integration API always ends; a client that never sends its request no longer blocks a server slot.
+- **Firewall rule wizard:** if the address of Home Assistant is unknown, a blocking rule towards the gateway or the console is refused – the app cannot rule out that it would lock itself out.
+- **Teleport:** sessions without an id get a stable key from name and address.
+
 ## 1.55.0
 
 Fixes from the full review and a safer connection to the console.
