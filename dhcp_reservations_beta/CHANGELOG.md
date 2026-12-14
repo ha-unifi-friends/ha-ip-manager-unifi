@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.61.2
+
+- **CleanUp «Gapless»** also uses the last address of an offline device without fixed IP once its DHCP lease has run out (lease time of the network): back online it has to ask DHCP again and gets another address – a reserved one is never handed to another device. Devices seen within the lease time still keep their address free; the hint says so.
+
 ## 1.61.1
 
 - **CleanUp preview:** hovering a free address that the proposal does not hand out tells why – which device uses it right now, or was seen with it in the last 14 days and may come back (with the date), and whether it has a fixed IP. A click on such an address opens the settings of that device.

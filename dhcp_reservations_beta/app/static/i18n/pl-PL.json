@@ -1577,10 +1577,11 @@
  "1 of them is hidden by the filters": "1 z nich jest ukryty przez filtry",
  "{0} of them are hidden by the filters": "{0} z nich jest ukrytych przez filtry",
  "Gapless": "Bez luk",
- "Also use the addresses that the moving devices give up – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal.": "Używaj też adresów zwalnianych przez przenoszone urządzenia – od razu wynik drugiego przebiegu. Urządzenie, którego nowy adres jest jeszcze zajęty, dostaje tymczasowo adres z puli, a nowy przy następnym odnowieniu.",
  "Kept free": "Pozostawiony wolny",
  "uses this address right now": "używa teraz tego adresu",
  "was seen with this address in the last 14 days and may come back": "był widziany z tym adresem w ciągu ostatnich 14 dni i może wrócić",
  "no fixed IP": "brak stałego IP",
- "Click to open its settings.": "Kliknij, aby otworzyć jego ustawienia."
+ "Click to open its settings.": "Kliknij, aby otworzyć jego ustawienia.",
+ "Also use the addresses that the moving devices give up, and the last addresses of offline devices without fixed IP whose DHCP lease has run out – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal.": "Używaj też adresów zwalnianych przez przenoszone urządzenia oraz ostatnich adresów urządzeń offline bez stałego IP, których dzierżawa DHCP wygasła – od razu wynik drugiego przebiegu. Urządzenie, którego nowy adres jest jeszcze zajęty, dostaje tymczasowo adres z puli, a nowy przy następnym odnowieniu.",
+ "may still use this address – its DHCP lease has not run out yet": "może jeszcze używać tego adresu – jego dzierżawa DHCP jeszcze nie wygasła"
 }

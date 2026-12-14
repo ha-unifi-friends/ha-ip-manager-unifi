@@ -1577,10 +1577,11 @@
  "1 of them is hidden by the filters": "1 daarvan is verborgen door de filters",
  "{0} of them are hidden by the filters": "{0} daarvan zijn verborgen door de filters",
  "Gapless": "Zonder gaten",
- "Also use the addresses that the moving devices give up – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal.": "Ook de adressen gebruiken die de verplaatste apparaten vrijgeven – meteen het resultaat van een tweede ronde. Een apparaat waarvan het nieuwe adres nog in gebruik is, krijgt voorlopig een pool-adres en het nieuwe bij de volgende vernieuwing.",
  "Kept free": "Vrijgehouden",
  "uses this address right now": "gebruikt dit adres nu",
  "was seen with this address in the last 14 days and may come back": "was de afgelopen 14 dagen met dit adres te zien en kan terugkomen",
  "no fixed IP": "geen vast IP",
- "Click to open its settings.": "Klik om de instellingen te openen."
+ "Click to open its settings.": "Klik om de instellingen te openen.",
+ "Also use the addresses that the moving devices give up, and the last addresses of offline devices without fixed IP whose DHCP lease has run out – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal.": "Ook de adressen gebruiken die de verplaatste apparaten vrijgeven, en de laatste adressen van offline apparaten zonder vast IP waarvan de DHCP-lease verlopen is – meteen het resultaat van een tweede ronde. Een apparaat waarvan het nieuwe adres nog in gebruik is, krijgt voorlopig een pool-adres en het nieuwe bij de volgende vernieuwing.",
+ "may still use this address – its DHCP lease has not run out yet": "kan dit adres nog gebruiken – de DHCP-lease is nog niet verlopen"
 }

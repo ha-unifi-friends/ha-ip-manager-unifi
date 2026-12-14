@@ -1577,10 +1577,11 @@
  "1 of them is hidden by the filters": "1 dervo isch dur d Filter usblendet",
  "{0} of them are hidden by the filters": "{0} dervo sind dur d Filter usblendet",
  "Gapless": "Lückelos",
- "Also use the addresses that the moving devices give up – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal.": "Au d Adrässe bruuche, wo d umziehende Grät freigänd – grad s Resultat vomene zweite Durchlauf. En Grät, wo sini neu Adrässe no bsetzt isch, überchunnt vorübergehend e Pool-Adrässe und sini neui bi de nächste Erneuerig.",
  "Kept free": "Freighalte",
  "uses this address right now": "bruucht die Adrässe grad",
  "was seen with this address in the last 14 days and may come back": "isch i de letschte 14 Täg mit dere Adrässe da gsii und cha zruggcho",
  "no fixed IP": "kei fixi IP",
- "Click to open its settings.": "Klick öffnet sini Iistellige."
+ "Click to open its settings.": "Klick öffnet sini Iistellige.",
+ "Also use the addresses that the moving devices give up, and the last addresses of offline devices without fixed IP whose DHCP lease has run out – the result of a second run right away. A device whose new address is still in use gets a pool address for the moment and its new one at the next renewal.": "Au d Adrässe bruuche, wo d umziehende Grät freigänd, und di letschte Adrässe vo Offline-Grät ohni fixi IP, wo d DHCP-Lease abgloffe isch – grad s Resultat vomene zweite Durchlauf. En Grät, wo sini neu Adrässe no bsetzt isch, überchunnt vorübergehend e Pool-Adrässe und sini neui bi de nächste Erneuerig.",
+ "may still use this address – its DHCP lease has not run out yet": "cha die Adrässe no bruuche – sini DHCP-Lease isch no nöd abgloffe"
 }
