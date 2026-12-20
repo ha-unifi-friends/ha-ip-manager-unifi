@@ -2,23 +2,27 @@ configuration:
   unifi_host:
     name: Controller UniFi
     description: IP o nome host del gateway (senza https://)
-  username:
-    name: Nome utente
-    description: Account UniFi locale (non un account cloud Ubiquiti)
-  password:
-    name: Password
   site:
     name: Sito
     description: Nome interno del sito, di solito "default". Funziona anche il nome mostrato in UniFi; con un solo sito viene trovato automaticamente.
+  read_only:
+    name: "Sola lettura"
+    description: "L'app non modifica nulla in UniFi. Basta un account UniFi con il ruolo View Only."
+  username:
+    name: "Obsoleto – lasciare vuoto"
+    description: "L'accesso UniFi ora si imposta nell'app (Azioni › Accesso UniFi). Un valore inserito qui viene ripreso all'avvio e rimosso."
+  password:
+    name: "Obsoleto – lasciare vuoto"
+    description: "L'accesso UniFi ora si imposta nell'app (Azioni › Accesso UniFi). Un valore inserito qui viene ripreso all'avvio e rimosso."
+  api_key:
+    name: "Obsoleto – lasciare vuoto"
+    description: "L'accesso UniFi ora si imposta nell'app (Azioni › Accesso UniFi). Un valore inserito qui viene ripreso all'avvio e rimosso."
   verify_ssl:
     name: Verifica certificato
     description: Lascia disattivato finché il gateway usa un certificato autofirmato
   certificate_fingerprint:
     name: Impronta del certificato (SHA-256)
     description: Fissa il certificato autofirmato del controller – il log dell'app mostra all'avvio il valore da incollare qui. Se impostato, la connessione viene accettata solo se il certificato corrisponde (verify_ssl non serve).
-  api_key:
-    name: Chiave API UniFi (facoltativa)
-    description: Serve per cambiare l'ordine delle regole firewall. Creala in UniFi Network › Impostazioni › Control Plane › Integrazioni.
   daily_version:
     name: Versione automatica giornaliera
     description: Salva una versione della tabella al giorno (mostrata come "Giornaliera" in Versioni).

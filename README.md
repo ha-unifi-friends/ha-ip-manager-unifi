@@ -74,7 +74,7 @@ versions you can compare and restore.
 
 | | |
 |---|---|
-| **Firewall** | UniFi's zone-based firewall (Network 9+): zone matrix, policy list with hits, the **rule chain** of a zone pair (which rule decides first, rules that never apply), **change the order** and a guided **Add firewall rule** wizard. IP changes warn when a policy uses the old IP or the device changes its zone. |
+| **Firewall** | UniFi's zone-based firewall (Network 9+): zone matrix, policy list with hits, the **rule chain** of a zone pair (which rule decides first, rules that never apply), a preview of another order and a guided **Add firewall rule** wizard. IP changes warn when a policy uses the old IP or the device changes its zone. |
 | **Firewall analysis** | Device types, zone roles, checks per device, consistency of similar devices, zone and VLAN structure, recommendations and a segmentation score. |
 | **Topology** | *Clients* has the tabs **Table**, **List**, **Tree** (Internet → gateway → switches → access points → clients, with ports) and **Graph** (a live map like Home Assistant's Zigbee map, with the traffic between devices). The sidebar filters work in all four. |
 | **Device details** | Internet access chain (which rule lets the device out), blocked attempts of the last 24 h, switch and port with the **port VLAN** (changeable), *Reconnect* for WiFi clients, *Locate* / *Restart* / *Disable* for access points and switches. |
@@ -193,15 +193,16 @@ versions you can compare and restore.
 
 - Home Assistant **OS** or **Supervised** (apps are required), on `amd64` or `aarch64`.
 - A UniFi OS console running UniFi Network (UDM / UDM Pro / UDR / UCG / UX / Cloud Key Gen2+, or a self-hosted UniFi OS Server).
-- A **local** UniFi account (not a Ubiquiti cloud account, no 2FA) with permission to edit clients.
+- A **local** UniFi account (not a Ubiquiti cloud account, no 2FA) for the Network app: *Site Admin* to make changes, *View Only* for the read-only mode. Never an Owner or Super Admin account.
 
 ## Installation
 
 1. Click the button above, **or** go to *Settings → Apps*, open the app store and choose *⋮ → Repositories*, then add
    `https://github.com/ha-unifi-friends/ha-ip-manager-unifi`
 2. Install **IP Manager for UniFi**. Home Assistant builds the image locally, so this takes a minute.
-3. On the *Configuration* tab, enter the gateway IP, username and password, then start the app.
+3. On the *Configuration* tab, enter the gateway IP, then start the app.
 4. Turn on *Show in sidebar* (the panel is called *IP Manager*), or open it via *Open Web UI*.
+5. Enter the UniFi username and password in the dialog that opens (later: *Actions › UniFi access…*).
 
 ### Beta
 
@@ -214,11 +215,10 @@ icon. Its panel is called *IP Manager Beta*. Only install it if you want to try 
 | Option | Default | Description |
 |---|---|---|
 | `unifi_host` | `192.168.1.1` | IP or hostname of the UniFi console (without `https://`) |
-| `username` / `password` | – | Local UniFi account |
 | `site` | `default` | UniFi site name |
+| `read_only` | `false` | The app changes nothing in UniFi – a *View Only* account is enough |
 | `verify_ssl` | `false` | Keep off while the console uses its self-signed certificate – the app then pins it automatically on the first connection |
 | `certificate_fingerprint` | – | Optional: pin a specific controller certificate (SHA-256) instead of the automatic pin; the app log shows the value at start |
-| `api_key` | – | Optional UniFi API key (*UniFi Network › Settings › Control Plane › Integrations*), needed to change the order of firewall rules |
 | `daily_version` | `true` | Save one version of the table per day |
 | `auto_version_retention_days` | `30` | Days to keep automatic versions; manual, pinned and baseline versions are kept until deleted |
 | `notify_new_devices` | `true` | Notify Home Assistant about devices with a never-seen MAC |
@@ -228,9 +228,10 @@ icon. Its panel is called *IP Manager Beta*. Only install it if you want to try 
 
 **Security notes**
 
-- Create a dedicated local UniFi user for this app, with the *Network* admin role (needed to edit clients) and not as owner or super admin.
-- The password is stored in the app's options inside Home Assistant (masked in the UI). It is never logged and never sent to the browser.
-- Home Assistant backups contain app options, so keep your backups encrypted.
+- Create a dedicated local UniFi user for this app: *Site Admin* for the Network app if you want to make changes, *View Only* together with `read_only: true` if you only want to look. Never an Owner or Super Admin account. There is no API key – UniFi keys always carry Owner/Super Admin rights.
+- The UniFi login is **not** in the app configuration (which the Supervisor API shows in plain text and every backup contains). It is entered in the app, stored only in the app's private folder (`credentials.json`, mode 0600), **excluded from backups** and never shown again – the UI only says «Set ✓». After restoring a backup, enter it again.
+- The password is never written to the log (also not in debug output), to error messages, exports or versions, and never sent to the browser.
+- Updating from 2.1 or older moves the login out of the configuration automatically. Older backups still contain it – change the password if they are not encrypted.
 - The UI is only reachable through Home Assistant Ingress. The app does not expose a port.
 - The app runs with its own AppArmor profile: it may write only to its data folder and the runtime folders.
 - The self-signed UniFi certificate is pinned on the first connection (trust on first use) and checked on every connection after that. If it changes (firmware update, new console – or someone intercepting the connection), the app stops and asks you to confirm the new certificate. `certificate_fingerprint` pins a specific certificate instead.
@@ -245,7 +246,7 @@ A small Python service (standard library only) inside the app talks to the UniFi
 - **Read:** `rest/user`, `stat/sta`, `stat/device`, `rest/networkconf`, and v2 `clients/active` for Teleport.
 - **Write:** `rest/user` for name, note, fixed IP, AP lock, local DNS and the virtual network override; `cmd/stamgr` (`kick-sta` to reconnect, `forget-sta` to forget a client); `rest/networkconf` only for the DHCP pool of a CleanUp Proposal.
 
-For the Home Assistant features, the service reads the device registry through the Supervisor API (read-only), reads the host's own addresses (`network/info`, so CleanUp never moves the Home Assistant host) and creates notifications. Views and versions are stored in the app's `/data` folder, so they are included in Home Assistant backups.
+For the Home Assistant features, the service reads the device registry through the Supervisor API (read-only), reads the host's own addresses (`network/info`, so CleanUp never moves the Home Assistant host) and creates notifications. Views and versions are stored in the app's `/data` folder, so they are included in Home Assistant backups (the UniFi login is not).
 
 ## Languages
 

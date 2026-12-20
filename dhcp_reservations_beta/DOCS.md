@@ -142,7 +142,7 @@ app still receives the plain value in its `options.json` – which is part of th
 are hidden and a *Read only* tag is shown in the header. The firewall, analysis, ping, port check, Wake on LAN, views, rules and
 versions keep working (versions are saved in the app, not in UniFi; restoring one needs write access).
 
-**Updating from 1.63 or older:** at the first start the app moves `username` and `password` from the configuration into its
+**Updating from an older version:** at the first start the app moves `username` and `password` from the configuration into its
 private storage and removes them – and the retired `api_key` – from the configuration (the app log says so, without the values).
 Older backups still contain the old options: change the UniFi password if those backups are not encrypted or were shared.
 The options `username`, `password` and `api_key` stay in the schema for now so that an old configuration is still valid; leave
