@@ -1,5 +1,5 @@
 name: "IP Manager for UniFi Beta"
-version: "1.63.1"
+version: "1.64.0"
 slug: dhcp_reservations_beta
 stage: experimental
 description: "BETA – UniFi clients, fixed IPs and DHCP reservations – IP plan, cleanup, firewall analysis and rules, network topology, views, bulk changes, versions (unofficial)"
@@ -15,16 +15,17 @@ hassio_api: true
 ingress: true
 apparmor: true
 ingress_port: 8099
+backup_exclude:
+  - credentials.json
+  - credentials.json.tmp
 panel_icon: mdi:ip-network
 panel_title: "IP Manager Beta"
 options:
   unifi_host: 192.168.1.1
-  username: ""
-  password: ""
   site: default
+  read_only: false
   verify_ssl: false
   certificate_fingerprint: ""
-  api_key: ""
   daily_version: true
   auto_version_retention_days: 30
   notify_new_devices: true
@@ -33,11 +34,12 @@ options:
   vendor_lookup: true
 schema:
   unifi_host: str
-  username: str
-  password: password
   site: str
+  read_only: bool?
   verify_ssl: bool
   certificate_fingerprint: str?
+  username: str?
+  password: password?
   api_key: password?
   daily_version: bool?
   auto_version_retention_days: int(1,3650)?

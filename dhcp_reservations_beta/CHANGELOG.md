@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.64.0
+
+**Security: the UniFi login moves out of the app configuration.** App options can be read in plain text through the Supervisor API (by every Home Assistant administrator, every admin token – also MCP tools – and apps with the manager role) and are part of every backup.
+
+- **The login is set in the app:** *Actions › UniFi access…* (opens by itself when no login is set). The login is tested first and stored only if UniFi accepts it – in the app's private storage (`/data/credentials.json`, mode 0600), **excluded from backups**. Afterwards the dialog only shows «Set ✓ / Replace»; the password is never shown again and never sent to the browser. Only Home Assistant administrators can change it.
+- **Migration – nothing to do:** at the first start the app moves `username` and `password` from the configuration into its private storage and removes them from the configuration (the log says so, without the values). **Older backups still contain the password** – change it in UniFi if those backups are not encrypted or were shared. After restoring a backup, enter the login again.
+- **The API key is gone:** UniFi API keys can only be created by an Owner or Super Admin and carry their full rights. The option `api_key` is removed from the configuration – and with it saving the firewall rule order: *Try another order* is now a preview only; move the rules in UniFi to keep an order.
+- **New option `read_only`:** the app changes nothing in UniFi, so a UniFi account with the **View Only** role is enough. Write buttons are hidden, the app itself refuses every write request, a «Read only» tag shows the mode. A UniFi 403 on a change now says which role is missing.
+- **Secrets never leave the app:** the password is replaced by `***` in every log line (also debug output), error message and API answer; it is not in exports or versions.
+- **Documentation:** which UniFi role is needed and why (View Only for read-only, Site Admin for changes, never Owner/Super Admin), why there is no API key and why `!secret` is not used, and how the certificate pinning (trust on first use) works.
+
 ## 1.63.1
 
 - **CleanUp waits for the gateway before reconnecting:** after changed reservations UniFi first provisions them to the gateway (often 30–60 s). Clients reconnected before that got their old address again – the check then said «0 of 20 already use their new IP». Now CleanUp waits until the gateway is ready, then reconnects.

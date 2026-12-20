@@ -92,8 +92,8 @@ UniFi Network › Client Devices. Every column can be sorted (click the header) 
   segmentation and tidiness score per zone. *Create rule…* opens the rule wizard pre-filled; *Prepare move…* sets the Virtual Network
   Override in the edit panel – nothing changes until you apply.
 - **Rule chain and order:** click a zone pair in the matrix. The chain shows the rules in UniFi's order with what decides first and
-  rules that never apply or have no effect. *Change the order* (⠿ or ↑ ↓) saves the order in UniFi through the official Integration
-  API – this needs the option `api_key`. Rules are matched by name within the zone pair, so names must be unique there.
+  rules that never apply or have no effect. *Try another order* (⠿ or ↑ ↓) is a preview: the chain shows the effect, nothing is
+  changed in UniFi – to keep the order, move the rules the same way in UniFi.
 - **New firewall rule:** *Add firewall rule* on the Firewall page or *Create firewall rule for this client…* in a client's settings
   opens a guided wizard. A version is saved before the rule is created; rules that would block Home Assistant from the UniFi console
   are refused.
@@ -110,15 +110,55 @@ UniFi Network › Client Devices. Every column can be sorted (click the header) 
   IP outside the network, unknown AP) are never applied. An exported file can be re-imported as is.
   German column names from version 1.2 are still accepted.
 
+## UniFi access
+
+The UniFi login is **not** part of the app configuration. Open the app and choose *Actions › UniFi access…* (on a fresh
+install the dialog opens by itself). Enter username and password of a local UniFi account; the app tries the login first and
+saves it only if UniFi accepts it. After that the dialog only shows *Set ✓* and *Replace* – the password is never shown again
+and never sent to the browser. Only Home Assistant administrators can change it.
+
+Where it is stored: `/data/credentials.json` inside the app (file mode `0600`). Every app has its own `/data` folder – other
+apps cannot read it, and it is not visible through the Supervisor API (unlike the app options). The file is **excluded from
+backups** (`backup_exclude`); after restoring a backup, enter the login again.
+
+**Which UniFi account?** Create a dedicated local user: UniFi OS › *Admins & Users* › *Create New*, *Restrict to local access
+only*, no 2FA (cloud/SSO accounts and 2FA do not work with the login API). Give it access to the **Network** app only:
+
+| Role in UniFi Network | What works | When to use it |
+|---|---|---|
+| **View Only** | Everything that reads: table, IP plan, firewall, topology, relations, versions, CSV export | Together with the option `read_only: true` – the app then cannot change anything in UniFi, even if it were misused. |
+| **Site Admin** | Also writing: names, notes, fixed IPs, CleanUp, DHCP pool, port VLAN, reconnect/forget, firewall rules | If you want to change things from the app. It is the smallest UniFi role that may edit clients and networks. |
+| ~~Owner / Super Admin~~ | – | Never: these can also manage the console, its users and other apps (Protect, Access …). |
+
+Why there is no API key: a UniFi API key can only be created by an Owner or Super Admin and carries that account's full
+rights – there are no read-only keys. The official Integration API also cannot set fixed IPs, names or notes, so the app would
+need the login anyway. A key would only add a second, much stronger secret.
+
+Why not `!secret`: the Supervisor API shows only the reference since Supervisor 2026.09.3 (older versions show the value), but the
+app still receives the plain value in its `options.json` – which is part of the app's backup – and the value sits in
+`secrets.yaml`, which is in every Home Assistant backup and readable for everything with access to `/config`.
+
+**Read-only mode** (`read_only: true`): every request that would change UniFi is refused by the app itself, the write buttons
+are hidden and a *Read only* tag is shown in the header. The firewall, analysis, ping, port check, Wake on LAN, views, rules and
+versions keep working (versions are saved in the app, not in UniFi; restoring one needs write access).
+
+**Updating from 1.63 or older:** at the first start the app moves `username` and `password` from the configuration into its
+private storage and removes them – and the retired `api_key` – from the configuration (the app log says so, without the values).
+Older backups still contain the old options: change the UniFi password if those backups are not encrypted or were shared.
+The options `username`, `password` and `api_key` stay in the schema for now so that an old configuration is still valid; leave
+them empty – a value entered there is taken over and removed again at the next start.
+
+**What is never written anywhere:** the password does not appear in the app log (not even in debug output – it is replaced by
+`***`), in error messages, in the API answers to the browser, in CSV/hosts exports or in versions.
+
 ## Configuration
 
 | Option | Description |
 |---|---|
 | `unifi_host` | IP of the gateway, e.g. `192.168.1.1` |
-| `username` / `password` | Local UniFi account with permission to edit clients |
+| `read_only` | `true` = the app changes nothing in UniFi; a *View Only* account is enough (default `false`) |
 | `site` | Internal site name, usually `default`. The display name (e.g. “Dream Machine Pro”) also works; with a single site it is detected automatically. |
 | `verify_ssl` | Keep `false` while the gateway uses a self-signed certificate. The certificate is then **pinned automatically** on the first connection and checked on every connection after that. |
-| `api_key` | UniFi API key (UniFi Network › Settings › Control Plane › Integrations) – only needed to change the order of firewall rules |
 | `certificate_fingerprint` | Optional: pin a specific SHA-256 fingerprint yourself instead of the automatic pin (the app log shows the value at start). With it the connection is only accepted if it matches. |
 | `daily_version` | Save one version of the table per day (default on) |
 | `auto_version_retention_days` | Days to keep automatic versions (daily / before bulk actions), default 30 |
@@ -128,7 +168,13 @@ UniFi Network › Client Devices. Every column can be sorted (click the header) 
 | `vendor_lookup` | Fill unknown vendors via macvendors.com (only the vendor prefix is sent; default on) |
 
 Use a dedicated local UniFi account for this app rather than sharing one with another
-integration, so the sessions don't log each other out.
+integration, so the sessions don't log each other out (see *UniFi access* above).
+
+**Certificate (trust on first use):** UniFi consoles use a self-signed certificate, so the CA chain cannot be checked. With
+`verify_ssl: false` (the default) the app does not simply accept any certificate: it remembers the SHA-256 fingerprint of the
+certificate on the first connection and accepts only that certificate afterwards. If it changes, the app stops, shows the old and
+the new fingerprint and waits until you confirm the new one (*Trust the new certificate*). `certificate_fingerprint` pins a
+fingerprint you set yourself; `verify_ssl: true` checks the CA chain instead (for a console with a certificate from a public CA).
 
 The UI is only reachable through Home Assistant (Ingress); no port is exposed.
 
@@ -139,7 +185,10 @@ When the table cannot be loaded, the red banner shows the reason and a hint:
 | Message | What to do |
 |---|---|
 | Controller not reachable | `unifi_host` must be the IP / host name of the UniFi console without `https://`, reachable from Home Assistant. |
-| Login failed (HTTP 401/403) | Use a **local** UniFi account (UniFi OS › Admins & Users › *Restrict to local access only*); cloud/SSO accounts and accounts with 2FA do not work. |
+| The UniFi login is not set yet | Open *Actions › UniFi access…* (or the button in the banner) and enter the login. |
+| Login failed (HTTP 401/403) | Use a **local** UniFi account (UniFi OS › Admins & Users › *Restrict to local access only*); cloud/SSO accounts and accounts with 2FA do not work. Correct it under *Actions › UniFi access…*. |
+| *UniFi refused the change* (HTTP 403) | The account has no write access (e.g. *View Only*). Give it the *Site Admin* role or turn on `read_only`. |
+| *Read-only mode* | `read_only` is on – turn it off in the configuration to make changes. |
 | Site not found | Set `site` to the internal name listed in the hint (usually `default`). |
 | Certificate could not be verified / fingerprint mismatch | Turn `verify_ssl` off or pin the certificate with `certificate_fingerprint` (the current value is printed in the app log at start). |
 | *The certificate of the UniFi console has changed* | The automatically pinned certificate changed – normal after a firmware update, a reset or a new console. The message shows the old and the new fingerprint; if you expected the change, click *Trust the new certificate*. If not, someone may be intercepting the connection – do not trust it. |

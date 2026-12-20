@@ -2,23 +2,27 @@ configuration:
   unifi_host:
     name: "UniFi-controller"
     description: "IP of hostnaam van de gateway (zonder https://)"
-  username:
-    name: "Gebruikersnaam"
-    description: "Lokaal UniFi-account (geen Ubiquiti-cloudaccount)"
-  password:
-    name: "Wachtwoord"
   site:
     name: "Site"
     description: "Interne sitenaam, meestal \"default\". De weergavenaam in UniFi werkt ook; met maar één site wordt die automatisch gevonden."
+  read_only:
+    name: "Alleen lezen"
+    description: "De app wijzigt niets in UniFi. Een UniFi-account met de rol View Only is voldoende."
+  username:
+    name: "Verouderd – leeg laten"
+    description: "De UniFi-toegang stel je nu in de app in (Acties › UniFi-toegang). Een hier ingevulde waarde wordt bij de start overgenomen en verwijderd."
+  password:
+    name: "Verouderd – leeg laten"
+    description: "De UniFi-toegang stel je nu in de app in (Acties › UniFi-toegang). Een hier ingevulde waarde wordt bij de start overgenomen en verwijderd."
+  api_key:
+    name: "Verouderd – leeg laten"
+    description: "De UniFi-toegang stel je nu in de app in (Acties › UniFi-toegang). Een hier ingevulde waarde wordt bij de start overgenomen en verwijderd."
   verify_ssl:
     name: "Certificaat controleren"
     description: "Uit laten zolang de gateway een zelfondertekend certificaat gebruikt"
   certificate_fingerprint:
     name: "Certificaatvingerafdruk (SHA-256)"
     description: "Pint het zelfondertekende certificaat van de controller – het app-log toont bij de start de waarde om hier te plakken. Indien ingesteld, wordt de verbinding alleen geaccepteerd als het certificaat overeenkomt (verify_ssl is dan niet nodig)."
-  api_key:
-    name: UniFi-API-sleutel (optioneel)
-    description: Nodig om de volgorde van firewallregels te wijzigen. Maak hem aan in UniFi Network › Instellingen › Control Plane › Integraties.
   daily_version:
     name: "Dagelijkse automatische versie"
     description: "Slaat per dag één versie van de tabel op (getoond als \"Dagelijks\" onder Versies)."

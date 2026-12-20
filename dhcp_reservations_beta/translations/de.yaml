@@ -2,23 +2,27 @@ configuration:
   unifi_host:
     name: UniFi-Controller
     description: IP oder Hostname des Gateways (ohne https://)
-  username:
-    name: Benutzername
-    description: Lokales UniFi-Konto (kein Ubiquiti-Cloud-Konto)
-  password:
-    name: Passwort
   site:
     name: Site
     description: Interner Site-Name, meist "default". Der in UniFi angezeigte Name geht auch; bei nur einer Site wird sie automatisch gefunden.
+  read_only:
+    name: "Nur lesen"
+    description: "Die App ändert nichts in UniFi. Dafür genügt ein UniFi-Konto mit der Rolle «View Only» (Nur ansehen)."
+  username:
+    name: "Veraltet – leer lassen"
+    description: "Die UniFi-Zugangsdaten werden jetzt in der App gesetzt (Aktionen › UniFi-Zugang). Ein hier eingetragener Wert wird beim Start übernommen und entfernt."
+  password:
+    name: "Veraltet – leer lassen"
+    description: "Die UniFi-Zugangsdaten werden jetzt in der App gesetzt (Aktionen › UniFi-Zugang). Ein hier eingetragener Wert wird beim Start übernommen und entfernt."
+  api_key:
+    name: "Veraltet – leer lassen"
+    description: "Die UniFi-Zugangsdaten werden jetzt in der App gesetzt (Aktionen › UniFi-Zugang). Ein hier eingetragener Wert wird beim Start übernommen und entfernt."
   verify_ssl:
     name: Zertifikat prüfen
     description: Ausgeschaltet lassen, solange das Gateway ein selbst signiertes Zertifikat nutzt
   certificate_fingerprint:
     name: Zertifikats-Fingerabdruck (SHA-256)
     description: Pinnt das selbst signierte Zertifikat des Controllers – das App-Protokoll zeigt beim Start den Wert zum Einfügen. Wenn gesetzt, wird die Verbindung nur akzeptiert, wenn das Zertifikat passt (verify_ssl ist dann nicht nötig).
-  api_key:
-    name: UniFi-API-Schlüssel (optional)
-    description: Nötig, um die Reihenfolge von Firewall-Regeln zu ändern. Erstellen in UniFi Network › Einstellungen › Control Plane › Integrationen.
   daily_version:
     name: Tägliche automatische Version
     description: Speichert pro Tag eine Version der Tabelle (unter Versionen als "Täglich" angezeigt).
