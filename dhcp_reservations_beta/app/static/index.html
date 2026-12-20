@@ -675,6 +675,10 @@ body.fw-mode #btnNew{display:none}
 .fw-legend span{display:inline-flex;align-items:center;gap:5px}
 .lb-dead{display:inline-block;width:16px;height:12px;border-radius:3px;border:1px solid var(--line-strong);background-image:repeating-linear-gradient(135deg,transparent 0 3px,color-mix(in srgb,var(--muted) 40%,transparent) 3px 5px)}
 .fw-order{margin-top:6px}
+#dlgAccess .fld{display:flex;flex-direction:column;gap:4px;margin:10px 0}#dlgAccess .fld>span{font-size:12.5px;color:var(--muted)}
+#dlgAccess input{width:100%;box-sizing:border-box}.acc-set{display:flex;align-items:center;gap:10px}.acc-p{margin:6px 0}.acc-host{font-size:12.5px}.acc-err{margin:8px 0 0}
+#roTag{align-self:center}.tag.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+body.ro #btnNew,body.ro #btnNewRule,body.ro #btnInline,body.ro #mnSelect,body.ro #btnHa,body.ro #btnSub,body.ro #btnImp,body.ro #btnSave{display:none!important}
 .fw-order>summary{cursor:pointer;font-size:12.5px;color:var(--accent);padding:4px 0}
 .or-list{display:grid;gap:4px;margin-top:6px}
 .or-row{display:grid;grid-template-columns:auto auto auto auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--card)}
@@ -1238,6 +1242,7 @@ window.I18N = (() => {
       <span class="plan-icons-slot plan-only"></span>
       <div class="grp">
         <span id="stand"></span>
+        <span class="tag info" id="roTag" hidden title="The app changes nothing in UniFi (option read_only)">Read only</span>
         <button class="btn icon-btn keep" id="btnReload" type="button" title="Refresh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg><span class="lbl">Refresh</span></button>
         <button class="btn icon-btn" id="btnVer" type="button" title="Save, compare and restore versions of the table"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span class="lbl">Versions</span></button>
         <button class="btn icon-btn" id="btnInline" type="button" aria-pressed="false" title="Edit name and fixed IP directly in the table"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span class="lbl">Inline edit</span></button>
@@ -1252,6 +1257,7 @@ window.I18N = (() => {
           <button class="mi" role="menuitem" id="btnHosts" type="button" title="Export fixed IPs and local DNS records as a hosts file"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg><span>Export hosts file</span></button>
           <button class="mi" role="menuitem" id="btnRules" type="button" title="Which devices belong in which network"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>Network rules…</span></button>
           <button class="mi mi-ver" role="menuitem" id="mnVer" type="button" title="Versions"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Versions…</span></button>
+          <button class="mi" role="menuitem" id="mnAccess" type="button" title="The UniFi account the app uses"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>UniFi access…</span></button>
           <div class="act-icons"><span>Icons</span><span class="seg" role="group" aria-label="Icons"><button type="button" data-topoicon="none" title="No icons">Off</button><button type="button" data-topoicon="unifi" title="UniFi icons">UniFi</button><button type="button" data-topoicon="ha" title="Home Assistant integration logos">HA</button></span></div>
           <label class="mi mi-chk" role="menuitemcheckbox"><input type="checkbox" id="mnSusp"><span>Notify me in Home Assistant about suspicious traffic</span></label>
           </div>
@@ -1608,6 +1614,21 @@ window.I18N = (() => {
     <div class="imp-foot"><span class="sp"></span><button class="btn" type="button" id="rulesCancel">Cancel</button><button class="btn primary" type="button" id="rulesSave">Save rules</button></div>
   </div>
 </dialog>
+<dialog id="dlgAccess" class="small" aria-labelledby="accTitle">
+  <form method="dialog" novalidate id="formAccess" autocomplete="off">
+    <div class="ask-head"><h2 id="accTitle">UniFi access</h2><button class="x link" type="button" id="accX" aria-label="Close" style="color:var(--muted)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <p class="hint acc-p">A local UniFi account (UniFi OS › Admins &amp; Users, “Restrict to local access only”, no 2FA). <span id="accRole"></span></p>
+    <div class="acc-host muted"><span>Console</span> <code translate="no" id="accHost"></code></div>
+    <label class="fld"><span>Username</span><input id="accUser" name="acc_user" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200"></label>
+    <div class="fld"><span>Password</span>
+      <div class="acc-set" id="accSet" hidden><span class="tag ok">Set ✓</span><button class="btn" type="button" id="accReplace">Replace</button></div>
+      <input id="accPw" type="password" name="acc_pw" autocomplete="new-password" maxlength="500" hidden>
+    </div>
+    <p class="hint acc-p">The login is tried first and saved only if UniFi accepts it. It is stored in the app's private storage – not in the app configuration and not in backups. The app never shows it again.</p>
+    <p class="fw-warn acc-err" id="accErr" hidden></p>
+    <div class="actions"><button class="btn" type="button" id="accCancel">Cancel</button><button class="btn primary" type="submit" id="accOk">Test &amp; save</button></div>
+  </form>
+</dialog>
 <dialog id="dlgAsk" class="small" aria-labelledby="askTitle">
   <form method="dialog" novalidate>
     <div class="ask-head"><h2 id="askTitle"></h2><button class="x link" type="button" id="askX" aria-label="Close" style="color:var(--muted)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
@@ -1677,7 +1698,7 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.ad
 async function api(path, body) {
   const res = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   let data = {}; try { data = await res.json(); } catch {}
-  if (!res.ok) { const err = new Error(data.error || ("HTTP " + res.status)); err.hint = data.hint || ""; err.cert = data.cert || null; throw err; }
+  if (!res.ok) { const err = new Error(data.error || ("HTTP " + res.status)); err.hint = data.hint || ""; err.cert = data.cert || null; err.setup = !!data.setup; err.readOnly = !!data.read_only; throw err; }
   return data;
 }
 
@@ -3204,7 +3225,9 @@ async function load() {
   } catch (e) {
     $("#banner").innerHTML = `<b>Could not load data:</b> ${esc(e.message)}` + (e.hint ? `<div class="banner-hint"><b>Hint:</b> ${esc(e.hint)}</div>` : "") +
       (e.cert ? `<div class="banner-hint cert-chg"><div><span>Previous certificate</span> <code translate="no">${esc(e.cert.old)}</code></div><div><span>New certificate</span> <code translate="no">${esc(e.cert.new)}</code></div><button type="button" class="btn" id="certTrust" data-fp="${esc(e.cert.new)}">Trust the new certificate</button></div>` : "") +
+      (e.setup ? `<div class="banner-hint"><button type="button" class="btn primary" id="accOpen">Set UniFi access</button></div>` : "") +
       `<div class="banner-hint muted">After changing the configuration, restart the app and press Refresh. Details are in the app log.</div>`;
+    if (e.setup && !ACC.asked) { ACC.asked = true; openAccess(); }
     $("#banner").hidden = false;
   }
   finally { state.loading = false; b.disabled = false; b.classList.remove("busy"); renderAll(); }
@@ -4448,25 +4471,18 @@ function renderChain() {
   box.innerHTML = `<div class="fw-chain-h"><b>Rule chain</b> <span class="zchip" translate="no">${esc(fwZoneName(FW.src))}</span> → <span class="zchip" translate="no">${esc(fwZoneName(FW.dst))}</span><span class="hint">Traffic runs through the rules from left to right – the first matching rule decides.</span></div>
     <div class="fw-lane">${lane}</div>
     <div class="fw-legend"><span><i class="lb-ic allow">✓</i> Allow</span><span><i class="lb-ic block">✕</i> Block</span><span><i class="lb-ic ret">↩</i> Replies only</span><span><i class="lb-ic off">Ⅱ</i> Paused</span><span><i class="lb-dead"></i> Never reached</span><span><span class="lb-w">⚠</span> No effect or never applies</span></div>
-    ${cust.length > 1 ? `<details class="fw-order" ${FW.ordOpen || dirty ? "open" : ""}><summary>Change the order (${cust.length} custom rules)</summary><div class="or-list">${rows}</div>
-      <div class="or-foot">${dirty ? `<span class="fw-warn">${FW.ordConfirm ? "Save this order in UniFi? A version is saved first; the new order applies at once." : "The order is changed – it is not saved in UniFi yet."}</span>` : `<span class="hint">Drag with ⠿ or use ↑ ↓. The chain above shows the effect before you save.</span>`}<span class="sp"></span>${dirty ? `<button class="btn" type="button" data-ordx>Discard</button><button class="btn primary" type="button" data-ordsave ${FW.ordBusy ? "disabled" : ""}>${FW.ordBusy ? "Saving …" : FW.ordConfirm ? "Confirm & save" : "Save order in UniFi"}</button>` : ""}</div></details>` : ""}`;
+    ${cust.length > 1 ? `<details class="fw-order" ${FW.ordOpen || dirty ? "open" : ""}><summary>Try another order (${cust.length} custom rules)</summary><div class="or-list">${rows}</div>
+      <div class="or-foot">${dirty ? `<span class="fw-warn">Preview only – to keep this order, move the rules the same way in UniFi (Network › Settings › Policy Engine › Zones).</span>` : `<span class="hint">Drag with ⠿ or use ↑ ↓ – the chain above shows the effect. Nothing is changed in UniFi.</span>`}<span class="sp"></span>${dirty ? `<button class="btn" type="button" data-ordx>Reset</button>` : ""}</div></details>` : ""}`;
 }
 function fwOrdMove(id, to) {
   const key = FW.src + ">" + FW.dst, cur = FW.ord?.key === key ? [...FW.ord.ids] : fwSeq(FW.src, FW.dst).cust.map(p => p.id);
   const i = cur.indexOf(id); if (i < 0) return; cur.splice(i, 1); cur.splice(Math.max(0, Math.min(cur.length, to)), 0, id);
-  FW.ord = { key, ids: cur }; FW.ordConfirm = false; FW.ordOpen = true; renderFw();
+  FW.ord = { key, ids: cur }; FW.ordOpen = true; renderFw();
 }
-$("#fwChain").addEventListener("click", async e => {
+$("#fwChain").addEventListener("click", e => {
   const lb = e.target.closest("[data-fwlb]"); if (lb) { FW.open = FW.open === lb.dataset.fwlb ? null : lb.dataset.fwlb; renderFw(); requestAnimationFrame(() => document.querySelector(`#fwRows tr[data-fwp="${CSS.escape(lb.dataset.fwlb)}"]`)?.scrollIntoView({ block: "nearest" })); return; }
   const mv = e.target.closest("[data-ormv]"); if (mv) { const row = mv.closest("[data-orid]"), ids = [...$("#fwChain").querySelectorAll("[data-orid]")].map(x => x.dataset.orid); fwOrdMove(row.dataset.orid, ids.indexOf(row.dataset.orid) + +mv.dataset.ormv); return; }
-  if (e.target.closest("[data-ordx]")) { FW.ord = null; FW.ordConfirm = false; renderFw(); return; }
-  if (e.target.closest("[data-ordsave]")) {
-    if (!FW.ordConfirm) { FW.ordConfirm = true; renderFw(); return; }
-    FW.ordBusy = true; renderFw();
-    try { await api("api/fw_order", { source_zone: FW.src, destination_zone: FW.dst, order: FW.ord.ids }); FW.ord = null; toast("Order saved in UniFi"); await loadFw(); loadVersionsMeta(); }
-    catch (err) { toast(err.message + (err.hint ? " – " + err.hint : "")); }
-    finally { FW.ordBusy = false; FW.ordConfirm = false; renderAll(); }
-  }
+  if (e.target.closest("[data-ordx]")) { FW.ord = null; renderFw(); return; }
 });
 $("#fwChain").addEventListener("toggle", e => { if (e.target.matches?.(".fw-order")) FW.ordOpen = e.target.open; }, true);
 // drag & drop of the order rows (the arrows do the same without a mouse)
@@ -6255,8 +6271,41 @@ $("#rstPreview").addEventListener("click", async () => {
 $("#btnVer").addEventListener("click", openVersions);
 $("#mnVer").addEventListener("click", openVersions); // phones: the header button has no room
 
+// ---------- UniFi access: the password is never sent to the browser, only whether one is stored ----------
+const ACC = { state: null, asked: false };
+function applyAccess(a) {
+  ACC.state = a; document.body.classList.toggle("ro", !!a.read_only); $("#roTag").hidden = !a.read_only;
+}
+async function loadAccess() { try { applyAccess(await api("api/access")); } catch {} }
+function accRender(replace) {
+  const a = ACC.state || {}, set = !!a.password_set && !replace;
+  $("#accHost").textContent = (a.host || "").replace(/^https?:\/\//, "");
+  $("#accSet").hidden = !set; $("#accPw").hidden = set; $("#accPw").value = "";
+  $("#accRole").textContent = I18N.tr(a.read_only ? "Read-only mode: the View Only role is enough." : "To change things in UniFi it needs the Site Admin role – never use an Owner or Super Admin account.");
+}
+async function openAccess() {
+  await loadAccess();
+  $("#accUser").value = ACC.state?.username || ""; $("#accErr").hidden = true; accRender(false);
+  $("#dlgAccess").showModal(); (ACC.state?.username ? (ACC.state.password_set ? $("#accOk") : $("#accPw")) : $("#accUser")).focus();
+}
+$("#mnAccess").addEventListener("click", openAccess);
+$("#accReplace").addEventListener("click", () => { accRender(true); $("#accPw").focus(); });
+$("#accX").addEventListener("click", () => $("#dlgAccess").close());
+$("#accCancel").addEventListener("click", () => $("#dlgAccess").close());
+$("#dlgAccess").addEventListener("close", () => { $("#accPw").value = ""; });
+$("#formAccess").addEventListener("submit", async e => {
+  e.preventDefault();
+  const username = $("#accUser").value.trim(), pwField = !$("#accPw").hidden, password = pwField ? $("#accPw").value : "";
+  if (!username || (pwField && !password)) { $("#accErr").textContent = I18N.tr("Enter username and password."); $("#accErr").hidden = false; return; }
+  const ok = $("#accOk"); ok.disabled = true; $("#accErr").hidden = true;
+  try { applyAccess(await api("api/access", { username, password })); $("#dlgAccess").close(); toast("UniFi access saved"); load(); }
+  catch (err) { $("#accErr").textContent = err.message + (err.hint ? " – " + err.hint : ""); $("#accErr").hidden = false; }
+  finally { ok.disabled = false; $("#accPw").value = ""; }
+});
+
 // ---------- wiring ----------
 $("#banner").addEventListener("click", async e => {
+  if (e.target.closest("#accOpen")) { openAccess(); return; }
   const b = e.target.closest("#certTrust"); if (!b) return;
   if (!(await askConfirm(I18N.tr("Trust the new certificate"), I18N.tr("Only do this if you know why the certificate changed (firmware update, reset, new console). The app then connects with the new certificate.")))) return;
   try { await api("api/cert_trust", { fp: b.dataset.fp }); toast("New certificate trusted"); load(); } catch (err) { toast(err.message); }
@@ -6329,7 +6378,7 @@ if (saved) { state.sort = saved.sort || state.sort; state.colFilters = saved.col
 for (const el of [document.scrollingElement, document.querySelector(".app"), document.querySelector("main")]) el?.addEventListener?.("scroll", () => { if (el.scrollTop || el.scrollLeft) { el.scrollTop = 0; el.scrollLeft = 0; } }, { passive: true });
 window.addEventListener("scroll", () => { if (window.scrollY || window.scrollX) window.scrollTo(0, 0); }, { passive: true });
 { const v0 = store.get("view", "clients"); if (v0 !== "clients") setView(v0); }
-buildHead(); renderAll(); Promise.all([loadRules(), loadScans(), loadFwSettings()]).then(() => { if (state.clients.length) { computeWarnings(); renderAll(); } }); load(); loadViews(true); loadVersionsMeta();
+buildHead(); renderAll(); loadAccess(); Promise.all([loadRules(), loadScans(), loadFwSettings()]).then(() => { if (state.clients.length) { computeWarnings(); renderAll(); } }); load(); loadViews(true); loadVersionsMeta();
 })();
 </script>
 </body>

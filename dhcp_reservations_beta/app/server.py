@@ -21,6 +21,11 @@ from http.cookiejar import CookieJar
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 OPTIONS_PATH = os.environ.get("OPTIONS_PATH", "/data/options.json")
+# the UniFi login lives here only (mode 0600, excluded from backups via backup_exclude) – never in the app options
+CREDS_PATH = os.environ.get("CREDS_PATH", "/data/credentials.json")
+CREDS_LOCK = threading.Lock()
+SUPERVISOR_API = os.environ.get("SUPERVISOR_API", "http://supervisor")
+SECRET_OPTION_KEYS = ("username", "password", "api_key")  # removed from the options by the migration
 VIEWS_PATH = os.environ.get("VIEWS_PATH", "/data/views.json")
 VIEWS_LOCK = threading.Lock()
 VERSIONS_DIR = os.environ.get("VERSIONS_DIR", "/data/versions")
@@ -84,8 +89,38 @@ DEV = os.environ.get("DEV") == "1"
 MAC_RE = re.compile(r"^([0-9a-f]{2}:){5}[0-9a-f]{2}$")
 
 
+# ---------------------------------------------------------------- secrets: never in a log line, an error or an answer
+_SECRETS = set()
+_SECRETS_LOCK = threading.Lock()
+_SECRET_KV = re.compile(
+    r"""(?i)((?<![A-Za-z0-9_])["']?(?:password|passwd|pass|api[_-]?key|x-api-key|token|secret|authorization|cookie)["']?\s*[:=]\s*)"""
+    r"""("[^"]*"|'[^']*'|[^\s,;}&]+)""")
+
+
+def register_secret(v):
+    """A value that must never appear in a log line, an error message or an API answer."""
+    v = str(v or "")
+    if len(v) >= 3:
+        with _SECRETS_LOCK:
+            _SECRETS.add(v)
+            for enc in (json.dumps(v)[1:-1], urllib.parse.quote(v, safe=""), urllib.parse.quote_plus(v)):
+                if enc != v and len(enc) >= 3:
+                    _SECRETS.add(enc)
+
+
+def redact(text):
+    """Replaces every registered secret and every password=…/token: … style value by ***."""
+    text = str(text)
+    with _SECRETS_LOCK:
+        known = sorted(_SECRETS, key=len, reverse=True)
+    for v in known:
+        if v in text:
+            text = text.replace(v, "***")
+    return _SECRET_KV.sub(lambda m: m.group(1) + "***", text)
+
+
 def log(*a):
-    print(time.strftime("%H:%M:%S"), *a, file=sys.stderr, flush=True)
+    print(time.strftime("%H:%M:%S"), redact(" ".join(str(x) for x in a)), file=sys.stderr, flush=True)
 
 
 def load_options():
@@ -102,7 +137,109 @@ class UnifiError(Exception):
 
 
 CONFIG_PATH_HINT = "Settings › Apps › IP Manager for UniFi › Configuration"
-INT_KEY_HINT = "Create an API key in UniFi Network › Settings › Control Plane › Integrations and enter it as api_key. " + CONFIG_PATH_HINT
+ACCESS_HINT = "Set the UniFi login in the app under Actions › UniFi access."
+READ_ONLY_HINT = ("The app runs in read-only mode (option read_only). Turn it off and use a UniFi account with the "
+                  "Site Admin role to make changes. " + CONFIG_PATH_HINT)
+WRITE_DENIED_HINT = ("The UniFi account has no write access (e.g. the View Only role). Give it the Site Admin role for the "
+                     "Network app, or turn on read_only in the app configuration. " + CONFIG_PATH_HINT)
+
+
+# ---------------------------------------------------------------- the UniFi login (credentials store)
+def load_creds():
+    """{"username", "password"} from the credentials file; empty strings when not set."""
+    try:
+        with open(CREDS_PATH, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        d = {}
+    if not isinstance(d, dict):
+        d = {}
+    out = {"username": str(d.get("username") or ""), "password": str(d.get("password") or "")}
+    register_secret(out["password"])
+    return out
+
+
+def save_creds(username, password):
+    """Writes the login atomically with mode 0600 (created with 0600, never readable by others in between)."""
+    register_secret(password)
+    folder = os.path.dirname(CREDS_PATH) or "."
+    os.makedirs(folder, exist_ok=True)
+    tmp = CREDS_PATH + ".tmp"
+    with CREDS_LOCK:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump({"username": username, "password": password, "saved": int(time.time())}, f)
+                f.flush()
+                os.fsync(f.fileno())
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, CREDS_PATH)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+        os.chmod(CREDS_PATH, 0o600)
+
+
+def supervisor_post(path, body, timeout=15):
+    """POST to the Supervisor API (e.g. /addons/self/options). Returns the HTTP status."""
+    token = supervisor_token()
+    req = urllib.request.Request(SUPERVISOR_API + path, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    try:
+        return urllib.request.urlopen(req, timeout=timeout).status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+def migrate_secrets(opts):
+    """Moves username/password from the app options (readable through the Supervisor API, part of every backup) into
+    the credentials file and removes them – and the retired api_key – from the options. Returns the cleaned options."""
+    found = [k for k in SECRET_OPTION_KEYS if str(opts.get(k) or "").strip()]
+    present = [k for k in SECRET_OPTION_KEYS if k in opts]
+    if not present:
+        return opts
+    for k in SECRET_OPTION_KEYS:
+        register_secret(opts.get(k))
+    user, pw = str(opts.get("username") or "").strip(), str(opts.get("password") or "")
+    if user and pw:  # entered in the configuration on purpose (update from an old version, or by hand): it wins
+        save_creds(user, pw)
+        log("UniFi login moved from the app options into the app's private storage.")
+    clean = {k: v for k, v in opts.items() if k not in SECRET_OPTION_KEYS}
+    if found:
+        try:
+            st = supervisor_post("/addons/self/options", {"options": clean})
+        except (urllib.error.URLError, OSError) as e:
+            st = 0
+            log("Could not reach the Supervisor to clean the options:", type(e).__name__)
+        if st == 200:
+            log("Removed from the app options:", ", ".join(found))
+        else:
+            log(f"Could not remove {', '.join(found)} from the app options (Supervisor HTTP {st}) – "
+                "clear them by hand: " + CONFIG_PATH_HINT)
+    try:  # the running instance should not keep the values either
+        tmp = OPTIONS_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(clean, f)
+        os.replace(tmp, OPTIONS_PATH)
+    except OSError:
+        pass
+    if "api_key" in found:
+        log("The api_key option is no longer used and was removed (firewall rules are reordered in UniFi now).")
+    return clean
+
+
+def read_only():
+    try:
+        return load_options().get("read_only") is True
+    except (OSError, ValueError):
+        return False
 
 
 def _norm_fp(v):
@@ -185,8 +322,8 @@ class Unifi:
         self.base = os.environ.get("UNIFI_BASE") or (
             host if host.startswith("http") else f"https://{host}"
         )
-        self.user = opts["username"]
-        self.password = opts["password"]
+        cred = load_creds()
+        self.user, self.password = cred["username"], cred["password"]
         self.site_cfg = (opts.get("site") or "default").strip()
         self.site = self.site_cfg or "default"
         ctx = ssl.create_default_context()
@@ -207,8 +344,33 @@ class Unifi:
         self.logged_in = False
         self.relogin_at = 0  # last new login after a server error
         self.gen = 0  # counts the logins, so parallel requests that saw the same stale session log in only once
-        self.api_key = str(opts.get("api_key") or "").strip()
         self.int_site = None
+
+    def set_credentials(self, username, password):
+        """Uses a new login – it is tried first and stored only when UniFi accepts it."""
+        username = str(username or "").strip()
+        password = str(password if password is not None else "")
+        if not username or len(username) > 200 or len(password) > 500:
+            raise UnifiError("Enter the username of a local UniFi account.", 400)
+        register_secret(password)
+        with self.lock:
+            old = (self.user, self.password)
+            if not password:  # keep the stored password, change the username only
+                password = old[1]
+                if not password:
+                    raise UnifiError("Enter the password.", 400)
+            self.user, self.password = username, password
+            self.logged_in = False
+            try:
+                self.login()
+                self.gen += 1
+            except UnifiError:
+                self.user, self.password = old
+                self.logged_in = False
+                raise
+            save_creds(username, password)
+        log("UniFi login saved for user", username)
+        return access_state(self)
 
     def check_pin(self, got):
         """True if the controller certificate may be used. Pins it on first use (no configured fingerprint)."""
@@ -296,8 +458,9 @@ class Unifi:
 
     def login(self):
         if not self.user or not self.password:
-            raise UnifiError("Username/password missing in the app configuration.", 500,
-                             "Enter a local UniFi account (username and password). " + CONFIG_PATH_HINT)
+            raise UnifiError("The UniFi login is not set yet.", 503,
+                             "Enter a local UniFi account (username and password) in the app. " + ACCESS_HINT,
+                             {"setup": True})
         self.jar.clear()
         self.csrf = ""
         status, payload = self._raw(
@@ -312,7 +475,7 @@ class Unifi:
             raise UnifiError(f"Login to the controller failed (HTTP {status}).", 502,
                              "Check username and password. Use a local UniFi account (UniFi OS › Admins & Users, "
                              "“Restrict to local access only”) – Ubiquiti cloud/SSO accounts and accounts with 2FA do not work. "
-                             + CONFIG_PATH_HINT)
+                             + ACCESS_HINT, {"setup": True} if status in (400, 401, 403) else None)
         log("Login OK")
         self.resolve_site()
         self.logged_in = True  # only now: a failed site lookup must not leave a half-ready session
@@ -340,28 +503,26 @@ class Unifi:
         self.site = hit.get("name")
 
     def integration(self, method, path, body=None):
-        """Official Network Integration API (/proxy/network/integration/v1/sites/<uuid>…): with the API key from the
-        configuration, otherwise with the login session. Returns (status, payload)."""
-        hdr = {"X-API-KEY": self.api_key} if self.api_key else None
+        """Official Network Integration API (/proxy/network/integration/v1/sites/<uuid>…) with the login session.
+        Returns (status, payload)."""
+        hdr = None
         gen = self._session()
         with self.lock:  # only the site lookup – the request itself must not block every other controller request
             if not self.int_site:
                 st, res = self._raw("GET", "/proxy/network/integration/v1/sites?limit=200", headers=hdr)
                 if st in (401, 403):
-                    raise UnifiError("The UniFi Integration API refused access (HTTP %d)." % st, 400,
-                                     INT_KEY_HINT)
+                    raise UnifiError("The UniFi Integration API refused access (HTTP %d)." % st, 400)
                 data = res.get("data") if isinstance(res, dict) else None
                 self.int_site = next((x.get("id") for x in data or [] if isinstance(x, dict) and x.get("internalReference") == self.site), None)
                 if not self.int_site:
                     raise UnifiError("Site not found in the UniFi Integration API.", 502)
         full = f"/proxy/network/integration/v1/sites/{self.int_site}{path}"
         st, res = self._raw(method, full, body, headers=hdr)
-        if st == 401 and not self.api_key:  # the login session expired: log in again once
+        if st == 401:  # the login session expired: log in again once
             self._session(stale=gen)
             st, res = self._raw(method, full, body, headers=hdr)
         if st in (401, 403):
-            raise UnifiError("The UniFi Integration API refused access (HTTP %d)." % st, 400,
-                             INT_KEY_HINT)
+            raise UnifiError("The UniFi Integration API refused access (HTTP %d)." % st, 400)
         return st, res
 
     def call(self, method, path, body=None, v2=False, timeout=20):
@@ -404,6 +565,8 @@ class Unifi:
         meta = payload.get("meta", {}) if isinstance(payload, dict) else {}
         if status >= 400 or meta.get("rc") == "error":
             msg = meta.get("msg") or payload.get("message") or f"HTTP {status}"
+            if status == 403 and method != "GET":
+                raise UnifiError(f"UniFi refused the change ({msg}).", 403, WRITE_DENIED_HINT)
             raise UnifiError(f"Controller error: {msg}", 400 if status < 500 else 502)
         return payload.get("data", []) if isinstance(payload, dict) else payload
 
@@ -1358,58 +1521,6 @@ def _int_list(api, path):
     return out
 
 
-def reorder_fw_policies(api, body, user=""):
-    """body: {source_zone, destination_zone (v2 ids), order: [v2 ids of the pair's custom policies, first = evaluated first]}.
-    The Integration API identifies zones and policies by other ids: they are matched by name."""
-    fw = firewall_state(api)
-    if not fw.get("available"):
-        raise UnifiError(fw.get("reason") or "The zone-based firewall is not available.", 400, fw.get("hint", ""))
-    zones = {z["id"]: z for z in fw["zones"]}
-    sz, dz = str(body.get("source_zone") or ""), str(body.get("destination_zone") or "")
-    if sz not in zones or dz not in zones:
-        raise UnifiError("Unknown zone.", 400)
-    custom = [p for p in fw["policies"] if not p.get("predefined") and p["source"].get("zone_id") == sz and p["destination"].get("zone_id") == dz]
-    order = [str(x) for x in body.get("order") or []]
-    if sorted(order) != sorted(p["id"] for p in custom):
-        raise UnifiError("The rules of this zone pair changed in the meantime – reload and try again.", 409)
-    names = [p.get("name") or "" for p in custom]
-    dup = sorted({n for n in names if names.count(n) > 1})
-    if dup:
-        raise UnifiError(f"Two rules of this zone pair have the same name ({', '.join(dup)}).", 400, "Rename one of them in UniFi – the order is matched by name.")
-    izones = {z.get("name"): z.get("id") for z in _int_list(api, "/firewall/zones")}
-    isz, idz = izones.get(zones[sz]["name"]), izones.get(zones[dz]["name"])
-    if not isz or not idz:
-        raise UnifiError("The zones could not be matched in the UniFi Integration API.", 502)
-    q = f"?sourceFirewallZoneId={isz}&destinationFirewallZoneId={idz}"
-    st, cur = api.integration("GET", "/firewall/policies/ordering" + q)
-    if st != 200:
-        raise UnifiError(f"Reading the order failed (HTTP {st}).", 502)
-    cur = (cur or {}).get("orderedFirewallPolicyIds", cur) or {}
-    before, after = list(cur.get("beforeSystemDefined") or []), list(cur.get("afterSystemDefined") or [])
-    ipol = {p.get("id"): p.get("name") for p in _int_list(api, "/firewall/policies") if isinstance(p, dict)}
-    uuid_of = {}
-    for uid in before + after:
-        uuid_of[ipol.get(uid)] = uid
-    by_id = {p["id"]: p for p in custom}
-    new = []
-    for vid in order:
-        uid = uuid_of.get(by_id[vid].get("name") or "")
-        if not uid:
-            raise UnifiError(f"Rule “{by_id[vid].get('name')}” not found in the UniFi Integration API.", 502)
-        new.append(uid)
-    if sorted(new) != sorted(before + after):
-        raise UnifiError("The rules of this zone pair do not match between the two UniFi APIs – reorder it in UniFi.", 409)
-    nb = len(before)  # keep how many custom rules run before UniFi's built-in ones
-    ver = create_version(api, "auto", f"Before reordering {zones[sz]['name']} → {zones[dz]['name']}", user)
-    st, res = api.integration("PUT", "/firewall/policies/ordering" + q,
-                              {"orderedFirewallPolicyIds": {"beforeSystemDefined": new[:nb], "afterSystemDefined": new[nb:]}})
-    if st not in (200, 204):
-        msg = (res or {}).get("message") or (res or {}).get("code") or "" if isinstance(res, dict) else ""
-        raise UnifiError(f"UniFi did not take the new order (HTTP {st}) {msg}".strip(), 502)
-    log("Firewall order changed:", zones[sz]["name"], "→", zones[dz]["name"], len(new), "rules")
-    return {"ok": True, "version": ver["id"]}
-
-
 # ---------------------------------------------------------------- relations: who talks to whom (UniFi traffic flows)
 FLOW_MAX = int(os.environ.get("FLOW_MAX", "5000"))
 
@@ -1648,7 +1759,7 @@ def suspicious_worker():
     time.sleep(60)
     while True:
         try:
-            if API:
+            if API and API.password:
                 check_suspicious(API)
         except Exception as e:  # noqa: BLE001
             log("Suspicious traffic check failed:", e)
@@ -2260,7 +2371,7 @@ def watch_worker():
     time.sleep(20)
     while True:
         try:
-            if API:
+            if API and API.password:
                 snap = build_snapshot(API)
                 check_new_devices(API, snap)
                 fill_vendors(snap)
@@ -2497,7 +2608,8 @@ def daily_worker():
     """Creates one 'Daily' version per day while the option is on."""
     while True:
         try:
-            ensure_daily()
+            if API and API.password:
+                ensure_daily()
         except Exception as e:  # noqa: BLE001
             log("Daily version failed:", e)
         try:
@@ -2508,6 +2620,17 @@ def daily_worker():
 
 
 API = None
+
+
+def access_state(api):
+    """What the UI may know about the login: never the password, only whether one is stored."""
+    return {"username": api.user if api else "", "password_set": bool(api and api.password),
+            "read_only": read_only(), "host": api.base if api else ""}
+
+
+# endpoints that change something in UniFi – refused in read-only mode
+WRITE_ENDPOINTS = ("/api/client", "/api/unreserve", "/api/pool", "/api/port_vlan", "/api/device_cmd", "/api/reconnect",
+                   "/api/forget", "/api/fw_policy")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -2538,6 +2661,13 @@ class Handler(BaseHTTPRequestHandler):
                              "frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
         self.end_headers()
         self.wfile.write(data)
+
+    def _is_admin(self):
+        """Ingress passes the user's groups; without the header (DEV, older Supervisor) the panel is admin-only anyway."""
+        g = self.headers.get("X-Remote-User-Groups")
+        if g is None:
+            return True
+        return "system-admin" in [x.strip() for x in g.split(",")]
 
     def _user(self):
         # Home Assistant ingress passes the logged-in user
@@ -2578,14 +2708,22 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and (path == "/" or path.endswith("/index.html")):
                 with open(os.path.join(STATIC_DIR, "index.html"), "rb") as f:
                     return self._send(200, body=f.read().replace(b"__ADDON_VERSION__", ADDON_VERSION.encode()), ctype="text/html; charset=utf-8")
+            if method == "POST" and read_only() and path.endswith(WRITE_ENDPOINTS):
+                raise UnifiError("Read-only mode: the app does not change anything in UniFi.", 403, READ_ONLY_HINT,
+                                 {"read_only": True})
+            if method == "GET" and path.endswith("/api/access"):
+                return self._send(200, access_state(API))
+            if method == "POST" and path.endswith("/api/access"):
+                if not self._is_admin():
+                    raise UnifiError("Only Home Assistant administrators can change the UniFi login.", 403)
+                b = self._json_body()
+                return self._send(200, API.set_credentials(b.get("username"), b.get("password")))
             if method == "GET" and path.endswith("/api/snapshot"):
                 return self._send(200, build_snapshot(API))
             if method == "GET" and path.endswith("/api/firewall"):
                 return self._send(200, firewall_state(API))
             if method == "GET" and path.endswith("/api/suspicious"):
                 return self._send(200, suspicious_recent(API))
-            if method == "POST" and path.endswith("/api/fw_order"):
-                return self._send(200, reorder_fw_policies(API, self._json_body(), self._user()))
             if method == "POST" and path.endswith("/api/fw_policy"):
                 return self._send(200, create_fw_policy(API, self._json_body(), self._user()))
             if method == "GET" and path.endswith("/api/fw_settings"):
@@ -2654,7 +2792,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"error": "Not found"})
         except UnifiError as e:
             log("Error:", e)
-            self._send(e.status, {"error": str(e), **({"hint": e.hint} if e.hint else {}), **e.extra})
+            self._send(e.status, {"error": redact(e), **({"hint": redact(e.hint)} if e.hint else {}), **e.extra})
         except (TypeError, AttributeError, ValueError, KeyError) as e:
             if method != "POST":
                 log("Unexpected error:", repr(e))
@@ -2694,8 +2832,12 @@ class BoundedServer(ThreadingHTTPServer):
 
 def main():
     global API
-    opts = load_options()
+    opts = migrate_secrets(load_options())
     API = Unifi(opts)
+    if not API.password:
+        log("The UniFi login is not set yet – open the app and enter it under Actions › UniFi access.")
+    if opts.get("read_only") is True:
+        log("Read-only mode: the app does not change anything in UniFi.")
     log(f"Starting on port {PORT}, controller {API.base}, site {API.site}")
     if API.pin_cfg:
         log("Certificate pinning on (configured):", _fmt_fp(API.pin_cfg))
