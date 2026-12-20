@@ -219,9 +219,9 @@ def migrate_secrets(opts):
             st = 0
             log("Could not reach the Supervisor to clean the options:", type(e).__name__)
         if st == 200:
-            log("Removed from the app options:", ", ".join(found))
+            log("The old login options were removed from the app configuration.")
         else:
-            log(f"Could not remove {', '.join(found)} from the app options (Supervisor HTTP {st}) – "
+            log(f"Could not remove the old login options from the app configuration (Supervisor HTTP {st}) – "
                 "clear them by hand: " + CONFIG_PATH_HINT)
     try:  # the running instance should not keep the values either
         tmp = OPTIONS_PATH + ".tmp"
