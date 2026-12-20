@@ -2,23 +2,27 @@ configuration:
   unifi_host:
     name: "Kontroler UniFi"
     description: "IP lub nazwa hosta gatewaya (bez https://)"
-  username:
-    name: "Nazwa użytkownika"
-    description: "Lokalne konto UniFi (nie konto chmurowe Ubiquiti)"
-  password:
-    name: "Hasło"
   site:
     name: "Site"
     description: "Wewnętrzna nazwa site, zwykle \"default\". Działa też nazwa wyświetlana w UniFi; przy jednym site jest wykrywany automatycznie."
+  read_only:
+    name: "Tylko odczyt"
+    description: "Aplikacja niczego nie zmienia w UniFi. Wystarczy konto UniFi z rolą View Only."
+  username:
+    name: "Przestarzałe – zostaw puste"
+    description: "Dostęp do UniFi ustawia się teraz w aplikacji (Akcje › Dostęp UniFi). Wpisana tu wartość zostanie przejęta przy starcie i usunięta."
+  password:
+    name: "Przestarzałe – zostaw puste"
+    description: "Dostęp do UniFi ustawia się teraz w aplikacji (Akcje › Dostęp UniFi). Wpisana tu wartość zostanie przejęta przy starcie i usunięta."
+  api_key:
+    name: "Przestarzałe – zostaw puste"
+    description: "Dostęp do UniFi ustawia się teraz w aplikacji (Akcje › Dostęp UniFi). Wpisana tu wartość zostanie przejęta przy starcie i usunięta."
   verify_ssl:
     name: "Weryfikuj certyfikat"
     description: "Pozostaw wyłączone, dopóki gateway używa certyfikatu z podpisem własnym"
   certificate_fingerprint:
     name: "Odcisk certyfikatu (SHA-256)"
     description: "Przypina certyfikat kontrolera z podpisem własnym – log aplikacji pokazuje przy starcie wartość do wklejenia tutaj. Gdy jest ustawiony, połączenie jest akceptowane tylko przy zgodnym certyfikacie (verify_ssl nie jest wtedy potrzebne)."
-  api_key:
-    name: Klucz API UniFi (opcjonalny)
-    description: Potrzebny do zmiany kolejności reguł zapory. Utwórz go w UniFi Network › Ustawienia › Control Plane › Integracje.
   daily_version:
     name: "Codzienna wersja automatyczna"
     description: "Zapisuje jedną wersję tabeli dziennie (widoczną jako \"Codzienna\" w Wersjach)."

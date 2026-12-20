@@ -2,23 +2,27 @@ configuration:
   unifi_host:
     name: UniFi controller
     description: IP or hostname of the gateway (without https://)
-  username:
-    name: Username
-    description: Local UniFi account (not a Ubiquiti cloud account)
-  password:
-    name: Password
   site:
     name: Site
     description: Internal site name, usually "default". The display name shown in UniFi works too; with only one site it is found automatically.
+  read_only:
+    name: "Read only"
+    description: "The app changes nothing in UniFi. A UniFi account with the View Only role is enough."
+  username:
+    name: "Deprecated – leave empty"
+    description: "The UniFi login is now set in the app (Actions › UniFi access). A value entered here is taken over at start and removed."
+  password:
+    name: "Deprecated – leave empty"
+    description: "The UniFi login is now set in the app (Actions › UniFi access). A value entered here is taken over at start and removed."
+  api_key:
+    name: "Deprecated – leave empty"
+    description: "The UniFi login is now set in the app (Actions › UniFi access). A value entered here is taken over at start and removed."
   verify_ssl:
     name: Verify certificate
     description: Leave off while the gateway uses a self-signed certificate
   certificate_fingerprint:
     name: Certificate fingerprint (SHA-256)
     description: Pin the controller's self-signed certificate – the app log shows the value to paste here at start. When set, the connection is only accepted if the certificate matches (verify_ssl is then not needed).
-  api_key:
-    name: UniFi API key (optional)
-    description: Needed to change the order of firewall rules. Create it in UniFi Network › Settings › Control Plane › Integrations.
   daily_version:
     name: Daily automatic version
     description: Saves one version of the table per day (shown as "Daily" under Versions).

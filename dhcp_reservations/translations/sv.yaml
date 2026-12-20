@@ -2,23 +2,27 @@ configuration:
   unifi_host:
     name: UniFi-controller
     description: IP eller värdnamn för gatewayen (utan https://)
-  username:
-    name: Användarnamn
-    description: Lokalt UniFi-konto (inte ett Ubiquiti-molnkonto)
-  password:
-    name: Lösenord
   site:
     name: Site
     description: Internt sitenamn, oftast "default". Visningsnamnet i UniFi fungerar också; med bara en site hittas den automatiskt.
+  read_only:
+    name: "Endast läsning"
+    description: "Appen ändrar inget i UniFi. Ett UniFi-konto med rollen View Only räcker."
+  username:
+    name: "Föråldrad – lämna tom"
+    description: "UniFi-inloggningen anges nu i appen (Åtgärder › UniFi-åtkomst). Ett värde som anges här tas över vid start och tas bort."
+  password:
+    name: "Föråldrad – lämna tom"
+    description: "UniFi-inloggningen anges nu i appen (Åtgärder › UniFi-åtkomst). Ett värde som anges här tas över vid start och tas bort."
+  api_key:
+    name: "Föråldrad – lämna tom"
+    description: "UniFi-inloggningen anges nu i appen (Åtgärder › UniFi-åtkomst). Ett värde som anges här tas över vid start och tas bort."
   verify_ssl:
     name: Verifiera certifikat
     description: Låt vara av så länge gatewayen använder ett självsignerat certifikat
   certificate_fingerprint:
     name: Certifikatets fingeravtryck (SHA-256)
     description: Lås controllerns självsignerade certifikat – apploggen visar vid start värdet att klistra in här. När det är satt accepteras anslutningen bara om certifikatet matchar (verify_ssl behövs då inte).
-  api_key:
-    name: UniFi API-nyckel (valfri)
-    description: Behövs för att ändra ordningen på brandväggsregler. Skapa den i UniFi Network › Inställningar › Control Plane › Integrationer.
   daily_version:
     name: Daglig automatisk version
     description: Sparar en version av tabellen per dag (visas som "Daglig" under Versioner).
