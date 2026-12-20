@@ -198,7 +198,7 @@ def supervisor_post(path, body, timeout=15):
         return e.code
 
 
-def migrate_secrets(opts):
+def migrate_login_options(opts):
     """Moves username/password from the app options (readable through the Supervisor API, part of every backup) into
     the credentials file and removes them – and the retired api_key – from the options. Returns the cleaned options."""
     found = [k for k in SECRET_OPTION_KEYS if str(opts.get(k) or "").strip()]
@@ -2832,7 +2832,7 @@ class BoundedServer(ThreadingHTTPServer):
 
 def main():
     global API
-    opts = migrate_secrets(load_options())
+    opts = migrate_login_options(load_options())
     API = Unifi(opts)
     if not API.password:
         log("The UniFi login is not set yet – open the app and enter it under Actions › UniFi access.")

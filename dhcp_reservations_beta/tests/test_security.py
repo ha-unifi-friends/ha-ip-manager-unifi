@@ -199,7 +199,7 @@ class Migration(Base):
     def test_moves_secrets_and_cleans_options(self):
         self.opts(username=USER, password=PW, api_key="key-abcdef", daily_version=False)
         with captured_log() as logbuf:
-            clean = self.s.migrate_secrets(self.s.load_options())
+            clean = self.s.migrate_login_options(self.s.load_options())
         self.assertEqual(self.s.load_creds(), {"username": USER, "password": PW})
         self.assertEqual(stat.S_IMODE(os.stat(self.s.CREDS_PATH).st_mode), 0o600)
         for k in ("username", "password", "api_key"):
@@ -223,7 +223,7 @@ class Migration(Base):
         self.s.save_creds("older", "older-pw")
         self.opts(username=USER, password=PW)
         with captured_log():
-            self.s.migrate_secrets(self.s.load_options())
+            self.s.migrate_login_options(self.s.load_options())
         self.assertEqual(self.s.load_creds(), {"username": USER, "password": PW})
         self.assertEqual(len(self.sup.calls), 1)
 
@@ -231,21 +231,21 @@ class Migration(Base):
         self.s.save_creds("older", "older-pw")
         self.opts(username=USER)
         with captured_log():
-            clean = self.s.migrate_secrets(self.s.load_options())
+            clean = self.s.migrate_login_options(self.s.load_options())
         self.assertEqual(self.s.load_creds(), {"username": "older", "password": "older-pw"})
         self.assertNotIn("username", clean)
 
     def test_nothing_to_do(self):
         o = self.opts()
         with captured_log():
-            self.assertEqual(self.s.migrate_secrets(self.s.load_options()), o)
+            self.assertEqual(self.s.migrate_login_options(self.s.load_options()), o)
         self.assertEqual(self.sup.calls, [])
         self.assertFalse(os.path.exists(self.s.CREDS_PATH))
 
     def test_empty_old_keys_are_dropped_without_supervisor_call(self):
         self.opts(username="", password="", api_key="")
         with captured_log():
-            clean = self.s.migrate_secrets(self.s.load_options())
+            clean = self.s.migrate_login_options(self.s.load_options())
         self.assertNotIn("username", clean)
         self.assertEqual(self.sup.calls, [])
 
@@ -253,7 +253,7 @@ class Migration(Base):
         self.sup_status = 400
         self.opts(username=USER, password=PW)
         with captured_log() as logbuf:
-            self.s.migrate_secrets(self.s.load_options())
+            self.s.migrate_login_options(self.s.load_options())
         self.assertEqual(self.s.load_creds()["password"], PW)
         self.assertIn("clear them by hand", logbuf.getvalue())
         self.assertNotIn(PW, logbuf.getvalue())
@@ -262,7 +262,7 @@ class Migration(Base):
     def test_api_key_alone_is_not_kept(self):
         self.opts(api_key="key-abcdef")
         with captured_log():
-            self.s.migrate_secrets(self.s.load_options())
+            self.s.migrate_login_options(self.s.load_options())
         self.assertEqual(self.s.load_creds(), {"username": "", "password": ""})
         self.assertNotIn("key-abcdef", read_text(self.s.OPTIONS_PATH))
 
